@@ -11,30 +11,80 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo NationalSecurityAgency/ghidra --pattern "*.zip" -O ghidra.zip
+          gh release download --repo NationalSecurityAgency/ghidra --pattern "ghidra_*_PUBLIC_*.zip" -O ghidra.zip
           unzip -q ghidra.zip
           mv ghidra_*_PUBLIC ghidra
 
-      - name: Run Ghidra Headless
+      - name: Create ExportC.py & Run Ghidra Headless
+        env:
+          MAXMEM: 4G
         run: |
-          mkdir -p /tmp/ghidra_proj out
-          FW_BIN=$(find . -maxdepth 3 -name "*.bin" ! -name "mtdblock*.bin" | head -n 1)
-          echo "Analyzing: $FW_BIN"
-          ls -lh "$FW_BIN"
+          mkdir -p /tmp/ghidra_proj "$GITHUB_WORKSPACE/out"
+
+          cat << 'EOF' > ./ghidra/Ghidra/Features/Base/ghidra_scripts/ExportC.py
+          from ghidra.app.decompiler import DecompInterface
+          from ghidra.util.task import ConsoleTaskMonitor
+          from ghidra.program.util import DefinedDataIterator
+
+          TARGET_STRINGS = [
+              "jb_main_page",
+              "jb_event_handle",
+              "ui_mainpage",
+              "ui_subpage",
+              "ui_fspage",
+              "setup_screen_init",
+              "create_setup",
+              "hc_lvgl_init",
+              "st7789v2_display_init",
+              "fbdev_init",
+          ]
+
+          out_path = getScriptArgs()[0]
+          monitor = ConsoleTaskMonitor()
+          fm = currentProgram.getFunctionManager()
+          ref_mgr = currentProgram.getReferenceManager()
+
+          decomp = DecompInterface()
+          decomp.openProgram(currentProgram)
+
+          target_funcs = set()
+          for data in DefinedDataIterator.definedStrings(currentProgram):
+              val = str(data.getValue())
+              if any(k in val for k in TARGET_STRINGS):
+                  for ref in ref_mgr.getReferencesTo(data.getAddress()):
+                      func = fm.getFunctionContaining(ref.getFromAddress())
+                      if func is not None:
+                          target_funcs.add(func)
+
+          expanded_funcs = set(target_funcs)
+          for func in target_funcs:
+              for called in func.getCalledFunctions(monitor):
+                  expanded_funcs.add(called)
+
+          with open(out_path, "w") as f:
+              f.write("/* D3101 Decompiled UI & Display Functions (Base: 0x80001000) */\n")
+              f.write("/* Matched functions: %d */\n\n" % len(expanded_funcs))
+              for func in sorted(expanded_funcs, key=lambda x: x.getEntryPoint().getOffset()):
+                  res = decomp.decompileFunction(func, 60, monitor)
+                  if res and res.decompileCompleted():
+                      f.write("// Function: %s @ 0x%s (Size: %d bytes)\n" % (
+                          func.getName(), func.getEntryPoint(), func.getBody().getNumAddresses()
+                      ))
+                      f.write(res.getDecompiledFunction().getC() + "\n\n")
+          print("DONE: Exported %d functions" % len(expanded_funcs))
+          EOF
 
           ./ghidra/support/analyzeHeadless /tmp/ghidra_proj D3101Proj \
-            -import "$FW_BIN" \
+            -import "$GITHUB_WORKSPACE/projector_bmy.bin" \
             -processor MIPS:LE:32:default \
             -loader BinaryLoader \
             -loader-baseAddr 0x80001000 \
-            -scriptPath . \
-            -postScript ExportC.py out/ui_logic.c
+            -postScript ExportC.py "$GITHUB_WORKSPACE/out/ui_logic.c"
 
-          ls -lh out/
+          ls -lh "$GITHUB_WORKSPACE/out/"
 
       - name: Upload Decompiled UI C File
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ui-logic-c
-          path: out/
+          path: out/ui_logic.c
