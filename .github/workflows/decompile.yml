@@ -9,7 +9,9 @@ jobs:
 
       - name: Download & Extract Ghidra
         run: |
-          wget -q https://github.com -O ghidra.zip
+          GHIDRA_URL=$(curl -s https://github.com | grep "browser_download_url.*\.zip" | cut -d '"' -f 4)
+          echo "Downloading: $GHIDRA_URL"
+          curl -L -s "$GHIDRA_URL" -o ghidra.zip
           unzip -q ghidra.zip
           mv ghidra_*_PUBLIC ghidra
 
