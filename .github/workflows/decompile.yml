@@ -21,10 +21,11 @@ jobs:
         run: |
           mkdir -p /tmp/ghidra_proj "$GITHUB_WORKSPACE/out"
 
-          cat << 'EOF' > ./ghidra/Ghidra/Features/Base/ghidra_scripts/ExportC.py
+          python3 -c '
+          import textwrap
+          code = textwrap.dedent("""\
           from ghidra.app.decompiler import DecompInterface
           from ghidra.util.task import ConsoleTaskMonitor
-          from ghidra.program.util import DefinedDataIterator
 
           TARGET_STRINGS = [
               "jb_main_page",
@@ -41,6 +42,7 @@ jobs:
 
           out_path = getScriptArgs()[0]
           monitor = ConsoleTaskMonitor()
+          mem = currentProgram.getMemory()
           fm = currentProgram.getFunctionManager()
           ref_mgr = currentProgram.getReferenceManager()
 
@@ -48,13 +50,14 @@ jobs:
           decomp.openProgram(currentProgram)
 
           target_funcs = set()
-          for data in DefinedDataIterator.definedStrings(currentProgram):
-              val = str(data.getValue())
-              if any(k in val for k in TARGET_STRINGS):
-                  for ref in ref_mgr.getReferencesTo(data.getAddress()):
+          for s in TARGET_STRINGS:
+              addr = mem.findBytes(currentProgram.getMinAddress(), s.encode("ascii"), None, True, monitor)
+              while addr is not None:
+                  for ref in ref_mgr.getReferencesTo(addr):
                       func = fm.getFunctionContaining(ref.getFromAddress())
                       if func is not None:
                           target_funcs.add(func)
+                  addr = mem.findBytes(addr.add(1), s.encode("ascii"), None, True, monitor)
 
           expanded_funcs = set(target_funcs)
           for func in target_funcs:
@@ -62,17 +65,22 @@ jobs:
                   expanded_funcs.add(called)
 
           with open(out_path, "w") as f:
-              f.write("/* D3101 Decompiled UI & Display Functions (Base: 0x80001000) */\n")
-              f.write("/* Matched functions: %d */\n\n" % len(expanded_funcs))
+              f.write("/* D3101 Decompiled UI & Display Functions (Base: 0x80001000) */\\n")
+              f.write("/* Matched functions: %d | Total functions in binary: %d */\\n\\n" % (
+                  len(expanded_funcs), fm.getFunctionCount()
+              ))
               for func in sorted(expanded_funcs, key=lambda x: x.getEntryPoint().getOffset()):
                   res = decomp.decompileFunction(func, 60, monitor)
                   if res and res.decompileCompleted():
-                      f.write("// Function: %s @ 0x%s (Size: %d bytes)\n" % (
+                      f.write("// Function: %s @ 0x%s (Size: %d bytes)\\n" % (
                           func.getName(), func.getEntryPoint(), func.getBody().getNumAddresses()
                       ))
-                      f.write(res.getDecompiledFunction().getC() + "\n\n")
+                      f.write(res.getDecompiledFunction().getC() + "\\n\\n")
           print("DONE: Exported %d functions" % len(expanded_funcs))
-          EOF
+          """)
+          with open("./ghidra/Ghidra/Features/Base/ghidra_scripts/ExportC.py", "w") as out:
+              out.write(code)
+          '
 
           ./ghidra/support/analyzeHeadless /tmp/ghidra_proj D3101Proj \
             -import "$GITHUB_WORKSPACE/projector_bmy.bin" \
