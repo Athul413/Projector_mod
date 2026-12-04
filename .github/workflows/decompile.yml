@@ -21,66 +21,7 @@ jobs:
         run: |
           mkdir -p /tmp/ghidra_proj "$GITHUB_WORKSPACE/out"
 
-          python3 -c '
-          import textwrap
-          code = textwrap.dedent("""\
-          from ghidra.app.decompiler import DecompInterface
-          from ghidra.util.task import ConsoleTaskMonitor
-
-          TARGET_STRINGS = [
-              "jb_main_page",
-              "jb_event_handle",
-              "ui_mainpage",
-              "ui_subpage",
-              "ui_fspage",
-              "setup_screen_init",
-              "create_setup",
-              "hc_lvgl_init",
-              "st7789v2_display_init",
-              "fbdev_init",
-          ]
-
-          out_path = getScriptArgs()[0]
-          monitor = ConsoleTaskMonitor()
-          mem = currentProgram.getMemory()
-          fm = currentProgram.getFunctionManager()
-          ref_mgr = currentProgram.getReferenceManager()
-
-          decomp = DecompInterface()
-          decomp.openProgram(currentProgram)
-
-          target_funcs = set()
-          for s in TARGET_STRINGS:
-              addr = mem.findBytes(currentProgram.getMinAddress(), s.encode("ascii"), None, True, monitor)
-              while addr is not None:
-                  for ref in ref_mgr.getReferencesTo(addr):
-                      func = fm.getFunctionContaining(ref.getFromAddress())
-                      if func is not None:
-                          target_funcs.add(func)
-                  addr = mem.findBytes(addr.add(1), s.encode("ascii"), None, True, monitor)
-
-          expanded_funcs = set(target_funcs)
-          for func in target_funcs:
-              for called in func.getCalledFunctions(monitor):
-                  expanded_funcs.add(called)
-
-          with open(out_path, "w") as f:
-              f.write("/* D3101 Decompiled UI & Display Functions (Base: 0x80001000) */\\n")
-              f.write("/* Matched functions: %d | Total functions in binary: %d */\\n\\n" % (
-                  len(expanded_funcs), fm.getFunctionCount()
-              ))
-              for func in sorted(expanded_funcs, key=lambda x: x.getEntryPoint().getOffset()):
-                  res = decomp.decompileFunction(func, 60, monitor)
-                  if res and res.decompileCompleted():
-                      f.write("// Function: %s @ 0x%s (Size: %d bytes)\\n" % (
-                          func.getName(), func.getEntryPoint(), func.getBody().getNumAddresses()
-                      ))
-                      f.write(res.getDecompiledFunction().getC() + "\\n\\n")
-          print("DONE: Exported %d functions" % len(expanded_funcs))
-          """)
-          with open("./ghidra/Ghidra/Features/Base/ghidra_scripts/ExportC.py", "w") as out:
-              out.write(code)
-          '
+          echo "aW1wb3J0IHRyYWNlYmFjawpmcm9tIGdoaWRyYS5hcHAuZGVjb21waWxlciBpbXBvcnQgRGVjb21wSW50ZXJmYWNlCmZyb20gZ2hpZHJhLnV0aWwudGFzayBpbXBvcnQgQ29uc29sZVRhc2tNb25pdG9yCmZyb20gZ2hpZHJhLnByb2dyYW0udXRpbCBpbXBvcnQgRGVmaW5lZERhdGFJdGVyYXRvcgoKb3V0X3BhdGggPSBnZXRTY3JpcHRBcmdzKClbMF0Kd2l0aCBvcGVuKG91dF9wYXRoLCAidyIpIGFzIGY6CiAgICBmLndyaXRlKCIvKiBEMzEwMSBEZWNvbXBpbGVkIFVJICYgRGlzcGxheSBGdW5jdGlvbnMgKEJhc2U6IDB4ODAwMDEwMDApICovXG5cbiIpCiAgICB0cnk6CiAgICAgICAgVEFSR0VUX1NUUklOR1MgPSBbCiAgICAgICAgICAgICJqYl9tYWluX3BhZ2UiLAogICAgICAgICAgICAiamJfZXZlbnRfaGFuZGxlIiwKICAgICAgICAgICAgInVpX21haW5wYWdlIiwKICAgICAgICAgICAgInVpX3N1YnBhZ2UiLAogICAgICAgICAgICAidWlfZnNwYWdlIiwKICAgICAgICAgICAgInNldHVwX3NjcmVlbl9pbml0IiwKICAgICAgICAgICAgImNyZWF0ZV9zZXR1cCIsCiAgICAgICAgICAgICJoY19sdmdsX2luaXQiLAogICAgICAgICAgICAic3Q3Nzg5djJfZGlzcGxheV9pbml0IiwKICAgICAgICAgICAgImZiZGV2X2luaXQiLAogICAgICAgIF0KCiAgICAgICAgbW9uaXRvciA9IENvbnNvbGVUYXNrTW9uaXRvcigpCiAgICAgICAgZm0gPSBjdXJyZW50UHJvZ3JhbS5nZXRGdW5jdGlvbk1hbmFnZXIoKQogICAgICAgIHJlZl9tZ3IgPSBjdXJyZW50UHJvZ3JhbS5nZXRSZWZlcmVuY2VNYW5hZ2VyKCkKCiAgICAgICAgZGVjb21wID0gRGVjb21wSW50ZXJmYWNlKCkKICAgICAgICBkZWNvbXAub3BlblByb2dyYW0oY3VycmVudFByb2dyYW0pCgogICAgICAgIHRhcmdldF9mdW5jcyA9IHNldCgpCgogICAgICAgICMgTWV0aG9kIDE6IERlZmluZWQgc3RyaW5ncwogICAgICAgIGZvciBkYXRhIGluIERlZmluZWREYXRhSXRlcmF0b3IuZGVmaW5lZFN0cmluZ3MoY3VycmVudFByb2dyYW0pOgogICAgICAgICAgICB2YWwgPSBzdHIoZGF0YS5nZXRWYWx1ZSgpKQogICAgICAgICAgICBpZiBhbnkoayBpbiB2YWwgZm9yIGsgaW4gVEFSR0VUX1NUUklOR1MpOgogICAgICAgICAgICAgICAgZm9yIHJlZiBpbiByZWZfbWdyLmdldFJlZmVyZW5jZXNUbyhkYXRhLmdldEFkZHJlc3MoKSk6CiAgICAgICAgICAgICAgICAgICAgZnVuYyA9IGZtLmdldEZ1bmN0aW9uQ29udGFpbmluZyhyZWYuZ2V0RnJvbUFkZHJlc3MoKSkKICAgICAgICAgICAgICAgICAgICBpZiBmdW5jIGlzIG5vdCBOb25lOgogICAgICAgICAgICAgICAgICAgICAgICB0YXJnZXRfZnVuY3MuYWRkKGZ1bmMpCgogICAgICAgICMgTWV0aG9kIDI6IEZsYXRQcm9ncmFtQVBJIGZpbmQoYWRkciwgdGV4dCkKICAgICAgICBmb3IgcyBpbiBUQVJHRVRfU1RSSU5HUzoKICAgICAgICAgICAgYWRkciA9IGZpbmQoY3VycmVudFByb2dyYW0uZ2V0TWluQWRkcmVzcygpLCBzKQogICAgICAgICAgICB3aGlsZSBhZGRyIGlzIG5vdCBOb25lOgogICAgICAgICAgICAgICAgZm9yIHJlZiBpbiByZWZfbWdyLmdldFJlZmVyZW5jZXNUbyhhZGRyKToKICAgICAgICAgICAgICAgICAgICBmdW5jID0gZm0uZ2V0RnVuY3Rpb25Db250YWluaW5nKHJlZi5nZXRGcm9tQWRkcmVzcygpKQogICAgICAgICAgICAgICAgICAgIGlmIGZ1bmMgaXMgbm90IE5vbmU6CiAgICAgICAgICAgICAgICAgICAgICAgIHRhcmdldF9mdW5jcy5hZGQoZnVuYykKICAgICAgICAgICAgICAgIGFkZHIgPSBmaW5kKGFkZHIuYWRkKDEpLCBzKQoKICAgICAgICBleHBhbmRlZF9mdW5jcyA9IHNldCh0YXJnZXRfZnVuY3MpCiAgICAgICAgZm9yIGZ1bmMgaW4gdGFyZ2V0X2Z1bmNzOgogICAgICAgICAgICBmb3IgY2FsbGVkIGluIGZ1bmMuZ2V0Q2FsbGVkRnVuY3Rpb25zKG1vbml0b3IpOgogICAgICAgICAgICAgICAgZXhwYW5kZWRfZnVuY3MuYWRkKGNhbGxlZCkKCiAgICAgICAgZi53cml0ZSgiLyogTWF0Y2hlZCBmdW5jdGlvbnM6ICVkIHwgVG90YWwgZnVuY3Rpb25zOiAlZCAqL1xuXG4iICUgKAogICAgICAgICAgICBsZW4oZXhwYW5kZWRfZnVuY3MpLCBmbS5nZXRGdW5jdGlvbkNvdW50KCkKICAgICAgICApKQoKICAgICAgICBmb3IgZnVuYyBpbiBzb3J0ZWQoZXhwYW5kZWRfZnVuY3MsIGtleT1sYW1iZGEgeDogeC5nZXRFbnRyeVBvaW50KCkuZ2V0T2Zmc2V0KCkpOgogICAgICAgICAgICByZXMgPSBkZWNvbXAuZGVjb21waWxlRnVuY3Rpb24oZnVuYywgNjAsIG1vbml0b3IpCiAgICAgICAgICAgIGlmIHJlcyBhbmQgcmVzLmRlY29tcGlsZUNvbXBsZXRlZCgpOgogICAgICAgICAgICAgICAgZi53cml0ZSgiLy8gRnVuY3Rpb246ICVzIEAgMHglcyAoU2l6ZTogJWQgYnl0ZXMpXG4iICUgKAogICAgICAgICAgICAgICAgICAgIGZ1bmMuZ2V0TmFtZSgpLCBmdW5jLmdldEVudHJ5UG9pbnQoKSwgZnVuYy5nZXRCb2R5KCkuZ2V0TnVtQWRkcmVzc2VzKCkKICAgICAgICAgICAgICAgICkpCiAgICAgICAgICAgICAgICBmLndyaXRlKHJlcy5nZXREZWNvbXBpbGVkRnVuY3Rpb24oKS5nZXRDKCkgKyAiXG5cbiIpCiAgICAgICAgcHJpbnQoIkRPTkU6IEV4cG9ydGVkICVkIGZ1bmN0aW9ucyIgJSBsZW4oZXhwYW5kZWRfZnVuY3MpKQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICBlcnIgPSB0cmFjZWJhY2suZm9ybWF0X2V4YygpCiAgICAgICAgZi53cml0ZSgiLyogRVJST1I6XG4iICsgZXJyICsgIlxuKi9cbiIpCiAgICAgICAgcHJpbnQoZXJyKQo=" | base64 -d > ./ghidra/Ghidra/Features/Base/ghidra_scripts/ExportC.py
 
           ./ghidra/support/analyzeHeadless /tmp/ghidra_proj D3101Proj \
             -import "$GITHUB_WORKSPACE/projector_bmy.bin" \
