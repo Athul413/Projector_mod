@@ -1,0 +1,28 @@
+name: Decompile D3101 UI Logic
+on: [workflow_dispatch]
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    container:
+      image: blacktop/ghidra:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Ghidra Headless
+        run: |
+          mkdir -p /tmp/ghidra_proj out
+          /ghidra/support/analyzeHeadless /tmp/ghidra_proj D3101Proj \
+            -import projector_bmy.bin \
+            -processor MIPS:LE:32:default \
+            -loader BinaryLoader \
+            -loader-baseAddr 0x80001000 \
+            -scriptPath . \
+            -postScript ExportC.py out/ui_logic.c
+
+      - name: Upload Decompiled UI C File
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-logic-c
+          path: out/ui_logic.c
+          
