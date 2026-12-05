@@ -2,8 +2,7 @@ jobs:
   decompile:
     runs-on: ubuntu-latest
     env:
-      GHIDRA_INSTALL_DIR: /opt/ghidra
-
+      GHIDRA_INSTALL_DIR: /opt/ghidr
       GHIDRA_PROJECT_DIR: ${{ runner.temp }}/ghidra_proj
       GHIDRA_PROGRAM_PATH: /${{ env.BINARY_NAME }}
       DECOMPILE_OUTPUT: ${{ github.workspace }}/decompiled_targets.c
