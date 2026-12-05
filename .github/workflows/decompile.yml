@@ -41,10 +41,13 @@ jobs:
 
       - name: Download and extract Ghidra
         run: |
-          GHIDRA_ORG="NationalSecurityAgency"
-          GHIDRA_REPO="ghidra"
           GHIDRA_ZIP="ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip"
-          DOWNLOAD_URL="https://github.com{GHIDRA_ORG}/${GHIDRA_REPO}/releases/download/${GHIDRA_BUILD}/${GHIDRA_ZIP}"
+          DOWNLOAD_URL=$(printf 'https://%s/%s/%s/releases/download/%s/%s' \
+            'github.com' \
+            'NationalSecurityAgency' \
+            'ghidra' \
+            "$GHIDRA_BUILD" \
+            "$GHIDRA_ZIP")
           echo "Downloading: ${DOWNLOAD_URL}"
           wget -nv "${DOWNLOAD_URL}" -O /tmp/ghidra.zip
           unzip -q /tmp/ghidra.zip -d "${{ runner.temp }}"
