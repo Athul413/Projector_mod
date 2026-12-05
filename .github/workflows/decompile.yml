@@ -1,13 +1,15 @@
 jobs:
   decompile:
     runs-on: ubuntu-latest
-    env:
-      GHIDRA_INSTALL_DIR: ${{ runner.temp }}/ghidra_${{ env.GHIDRA_VERSION }}_PUBLIC
-      GHIDRA_PROJECT_DIR: ${{ runner.temp }}/ghidra_proj
-      GHIDRA_PROGRAM_PATH: /${{ env.BINARY_NAME }}
-      DECOMPILE_OUTPUT: ${{ github.workspace }}/decompiled_targets.c
 
     steps:
+      - name: Configure environment paths
+        run: |
+          echo "GHIDRA_INSTALL_DIR=${{ runner.temp }}/ghidra_${GHIDRA_VERSION}_PUBLIC" >> "$GITHUB_ENV"
+          echo "GHIDRA_PROJECT_DIR=${{ runner.temp }}/ghidra_proj" >> "$GITHUB_ENV"
+          echo "GHIDRA_PROGRAM_PATH=/${BINARY_NAME}" >> "$GITHUB_ENV"
+          echo "DECOMPILE_OUTPUT=${{ github.workspace }}/decompiled_targets.c" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
