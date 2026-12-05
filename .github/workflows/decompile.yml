@@ -7,7 +7,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download & Extract Ghidra
+      - name: Download Ghidra
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -15,24 +15,53 @@ jobs:
           unzip -q ghidra.zip
           mv ghidra_*_PUBLIC ghidra
 
-      - name: Create ExportC.py & Run Ghidra Headless
+      - name: Run Ghidra Decompiler
         env:
           MAXMEM: 4G
         run: |
-          mkdir -p /tmp/ghidra_proj "$GITHUB_WORKSPACE/out"
+          mkdir -p /tmp/ghidra_proj out
 
-          echo "aW1wb3J0IHRyYWNlYmFjawpmcm9tIGdoaWRyYS5hcHAuZGVjb21waWxlciBpbXBvcnQgRGVjb21wSW50ZXJmYWNlCmZyb20gZ2hpZHJhLnV0aWwudGFzayBpbXBvcnQgQ29uc29sZVRhc2tNb25pdG9yCmZyb20gZ2hpZHJhLnByb2dyYW0udXRpbCBpbXBvcnQgRGVmaW5lZERhdGFJdGVyYXRvcgoKb3V0X3BhdGggPSBnZXRTY3JpcHRBcmdzKClbMF0Kd2l0aCBvcGVuKG91dF9wYXRoLCAidyIpIGFzIGY6CiAgICBmLndyaXRlKCIvKiBEMzEwMSBEZWNvbXBpbGVkIFVJICYgRGlzcGxheSBGdW5jdGlvbnMgKEJhc2U6IDB4ODAwMDEwMDApICovXG5cbiIpCiAgICB0cnk6CiAgICAgICAgVEFSR0VUX1NUUklOR1MgPSBbCiAgICAgICAgICAgICJqYl9tYWluX3BhZ2UiLAogICAgICAgICAgICAiamJfZXZlbnRfaGFuZGxlIiwKICAgICAgICAgICAgInVpX21haW5wYWdlIiwKICAgICAgICAgICAgInVpX3N1YnBhZ2UiLAogICAgICAgICAgICAidWlfZnNwYWdlIiwKICAgICAgICAgICAgInNldHVwX3NjcmVlbl9pbml0IiwKICAgICAgICAgICAgImNyZWF0ZV9zZXR1cCIsCiAgICAgICAgICAgICJoY19sdmdsX2luaXQiLAogICAgICAgICAgICAic3Q3Nzg5djJfZGlzcGxheV9pbml0IiwKICAgICAgICAgICAgImZiZGV2X2luaXQiLAogICAgICAgIF0KCiAgICAgICAgbW9uaXRvciA9IENvbnNvbGVUYXNrTW9uaXRvcigpCiAgICAgICAgZm0gPSBjdXJyZW50UHJvZ3JhbS5nZXRGdW5jdGlvbk1hbmFnZXIoKQogICAgICAgIHJlZl9tZ3IgPSBjdXJyZW50UHJvZ3JhbS5nZXRSZWZlcmVuY2VNYW5hZ2VyKCkKCiAgICAgICAgZGVjb21wID0gRGVjb21wSW50ZXJmYWNlKCkKICAgICAgICBkZWNvbXAub3BlblByb2dyYW0oY3VycmVudFByb2dyYW0pCgogICAgICAgIHRhcmdldF9mdW5jcyA9IHNldCgpCgogICAgICAgICMgTWV0aG9kIDE6IERlZmluZWQgc3RyaW5ncwogICAgICAgIGZvciBkYXRhIGluIERlZmluZWREYXRhSXRlcmF0b3IuZGVmaW5lZFN0cmluZ3MoY3VycmVudFByb2dyYW0pOgogICAgICAgICAgICB2YWwgPSBzdHIoZGF0YS5nZXRWYWx1ZSgpKQogICAgICAgICAgICBpZiBhbnkoayBpbiB2YWwgZm9yIGsgaW4gVEFSR0VUX1NUUklOR1MpOgogICAgICAgICAgICAgICAgZm9yIHJlZiBpbiByZWZfbWdyLmdldFJlZmVyZW5jZXNUbyhkYXRhLmdldEFkZHJlc3MoKSk6CiAgICAgICAgICAgICAgICAgICAgZnVuYyA9IGZtLmdldEZ1bmN0aW9uQ29udGFpbmluZyhyZWYuZ2V0RnJvbUFkZHJlc3MoKSkKICAgICAgICAgICAgICAgICAgICBpZiBmdW5jIGlzIG5vdCBOb25lOgogICAgICAgICAgICAgICAgICAgICAgICB0YXJnZXRfZnVuY3MuYWRkKGZ1bmMpCgogICAgICAgICMgTWV0aG9kIDI6IEZsYXRQcm9ncmFtQVBJIGZpbmQoYWRkciwgdGV4dCkKICAgICAgICBmb3IgcyBpbiBUQVJHRVRfU1RSSU5HUzoKICAgICAgICAgICAgYWRkciA9IGZpbmQoY3VycmVudFByb2dyYW0uZ2V0TWluQWRkcmVzcygpLCBzKQogICAgICAgICAgICB3aGlsZSBhZGRyIGlzIG5vdCBOb25lOgogICAgICAgICAgICAgICAgZm9yIHJlZiBpbiByZWZfbWdyLmdldFJlZmVyZW5jZXNUbyhhZGRyKToKICAgICAgICAgICAgICAgICAgICBmdW5jID0gZm0uZ2V0RnVuY3Rpb25Db250YWluaW5nKHJlZi5nZXRGcm9tQWRkcmVzcygpKQogICAgICAgICAgICAgICAgICAgIGlmIGZ1bmMgaXMgbm90IE5vbmU6CiAgICAgICAgICAgICAgICAgICAgICAgIHRhcmdldF9mdW5jcy5hZGQoZnVuYykKICAgICAgICAgICAgICAgIGFkZHIgPSBmaW5kKGFkZHIuYWRkKDEpLCBzKQoKICAgICAgICBleHBhbmRlZF9mdW5jcyA9IHNldCh0YXJnZXRfZnVuY3MpCiAgICAgICAgZm9yIGZ1bmMgaW4gdGFyZ2V0X2Z1bmNzOgogICAgICAgICAgICBmb3IgY2FsbGVkIGluIGZ1bmMuZ2V0Q2FsbGVkRnVuY3Rpb25zKG1vbml0b3IpOgogICAgICAgICAgICAgICAgZXhwYW5kZWRfZnVuY3MuYWRkKGNhbGxlZCkKCiAgICAgICAgZi53cml0ZSgiLyogTWF0Y2hlZCBmdW5jdGlvbnM6ICVkIHwgVG90YWwgZnVuY3Rpb25zOiAlZCAqL1xuXG4iICUgKAogICAgICAgICAgICBsZW4oZXhwYW5kZWRfZnVuY3MpLCBmbS5nZXRGdW5jdGlvbkNvdW50KCkKICAgICAgICApKQoKICAgICAgICBmb3IgZnVuYyBpbiBzb3J0ZWQoZXhwYW5kZWRfZnVuY3MsIGtleT1sYW1iZGEgeDogeC5nZXRFbnRyeVBvaW50KCkuZ2V0T2Zmc2V0KCkpOgogICAgICAgICAgICByZXMgPSBkZWNvbXAuZGVjb21waWxlRnVuY3Rpb24oZnVuYywgNjAsIG1vbml0b3IpCiAgICAgICAgICAgIGlmIHJlcyBhbmQgcmVzLmRlY29tcGlsZUNvbXBsZXRlZCgpOgogICAgICAgICAgICAgICAgZi53cml0ZSgiLy8gRnVuY3Rpb246ICVzIEAgMHglcyAoU2l6ZTogJWQgYnl0ZXMpXG4iICUgKAogICAgICAgICAgICAgICAgICAgIGZ1bmMuZ2V0TmFtZSgpLCBmdW5jLmdldEVudHJ5UG9pbnQoKSwgZnVuYy5nZXRCb2R5KCkuZ2V0TnVtQWRkcmVzc2VzKCkKICAgICAgICAgICAgICAgICkpCiAgICAgICAgICAgICAgICBmLndyaXRlKHJlcy5nZXREZWNvbXBpbGVkRnVuY3Rpb24oKS5nZXRDKCkgKyAiXG5cbiIpCiAgICAgICAgcHJpbnQoIkRPTkU6IEV4cG9ydGVkICVkIGZ1bmN0aW9ucyIgJSBsZW4oZXhwYW5kZWRfZnVuY3MpKQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICBlcnIgPSB0cmFjZWJhY2suZm9ybWF0X2V4YygpCiAgICAgICAgZi53cml0ZSgiLyogRVJST1I6XG4iICsgZXJyICsgIlxuKi9cbiIpCiAgICAgICAgcHJpbnQoZXJyKQo=" | base64 -d > ./ghidra/Ghidra/Features/Base/ghidra_scripts/ExportC.py
+          cat << 'EOF' > ExportC.py
+          from ghidra.app.decompiler import DecompInterface
+          from ghidra.util.task import ConsoleTaskMonitor
+
+          out_path = getScriptArgs()[0]
+          monitor = ConsoleTaskMonitor()
+          fm = currentProgram.getFunctionManager()
+          ref_mgr = currentProgram.getReferenceManager()
+          decomp = DecompInterface()
+          decomp.openProgram(currentProgram)
+
+          keys = ["jb_main_page", "jb_event_handle", "ui_mainpage", "setup_screen_init", "hc_lvgl_init"]
+          funcs = set()
+          for k in keys:
+              addr = find(currentProgram.getMinAddress(), k)
+              while addr is not None:
+                  for ref in ref_mgr.getReferencesTo(addr):
+                      fn = fm.getFunctionContaining(ref.getFromAddress())
+                      if fn:
+                          funcs.add(fn)
+                  addr = find(addr.add(1), k)
+
+          with open(out_path, "w") as f:
+              f.write("/* Matched: %d | Total funcs: %d */\n\n" % (len(funcs), fm.getFunctionCount()))
+              for fn in sorted(funcs, key=lambda x: x.getEntryPoint().getOffset()):
+                  res = decomp.decompileFunction(fn, 60, monitor)
+                  if res and res.decompileCompleted():
+                      f.write("// %s @ 0x%s\n" % (fn.getName(), fn.getEntryPoint()))
+                      f.write(res.getDecompiledFunction().getC() + "\n\n")
+          EOF
+          sed -i 's/^          //' ExportC.py
 
           ./ghidra/support/analyzeHeadless /tmp/ghidra_proj D3101Proj \
-            -import "$GITHUB_WORKSPACE/projector_bmy.bin" \
+            -import projector_bmy.bin \
             -processor MIPS:LE:32:default \
             -loader BinaryLoader \
             -loader-baseAddr 0x80001000 \
+            -scriptPath . \
             -postScript ExportC.py "$GITHUB_WORKSPACE/out/ui_logic.c"
 
-          ls -lh "$GITHUB_WORKSPACE/out/"
-
-      - name: Upload Decompiled UI C File
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ui-logic-c
