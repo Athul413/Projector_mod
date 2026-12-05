@@ -1,217 +1,55 @@
-name: Ghidra Headless Decompile (MIPS LE Firmware)
-
-on:
-  workflow_dispatch:
-  push:
-    paths:
-      - 'projector_bmy.bin'
-      - '.github/workflows/decompile.yml'
-
-env:
-  GHIDRA_VERSION: "11.2.1"
-  GHIDRA_DATE: "20241105"
-  GHIDRA_BUILD: "Ghidra_11.2.1_build"
-  BINARY_NAME: "projector_bmy.bin"
-  BASE_ADDR: "0x80001000"
-  LANG_ID: "MIPS:LE:32:default"
-  GHIDRA_PROJECT_NAME: "MipsFirmwareProject"
-  # Base64-encoded decompile_targets.py (pure PyGhidra Python script, no
-  # GhidraScript / OSGi bundle compilation involved). Kept as a single-line
-  # blob, same reasoning as before: a raw multi-line heredoc body breaks the
-  # YAML literal block-scalar indentation rules that caused earlier errors.
-  DECOMPILE_SCRIPT_B64: "aW1wb3J0IG9zCmltcG9ydCBzeXMKaW1wb3J0IHRyYWNlYmFjawoKaW1wb3J0IHB5Z2hpZHJhCgoKZGVmIG1haW4oKToKICAgIHByb2plY3RfZGlyID0gb3MuZW52aXJvblsiR0hJRFJBX1BST0pFQ1RfRElSIl0KICAgIHByb2plY3RfbmFtZSA9IG9zLmVudmlyb25bIkdISURSQV9QUk9KRUNUX05BTUUiXQogICAgcHJvZ3JhbV9wYXRoID0gb3MuZW52aXJvblsiR0hJRFJBX1BST0dSQU1fUEFUSCJdCiAgICBvdXRfcGF0aCA9IG9zLmVudmlyb25bIkRFQ09NUElMRV9PVVRQVVQiXQoKICAgIHRhcmdldF9zdHJpbmdzID0gWwogICAgICAgICJqYl9tYWluX3BhZ2UiLAogICAgICAgICJqYl9ldmVudF9oYW5kbGUiLAogICAgICAgICJ1aV9tYWlucGFnZSIsCiAgICAgICAgInNldHVwX3NjcmVlbl9pbml0IiwKICAgICAgICAiaGNfbHZnbF9pbml0IiwKICAgIF0KCiAgICBwcmludCgiWypdIFN0YXJ0aW5nIFB5R2hpZHJhIGRlY29tcGlsYXRpb24iKQogICAgcHJpbnQoIlsqXSBQcm9qZWN0IGRpcjogICIgKyBwcm9qZWN0X2RpcikKICAgIHByaW50KCJbKl0gUHJvamVjdCBuYW1lOiAiICsgcHJvamVjdF9uYW1lKQogICAgcHJpbnQoIlsqXSBQcm9ncmFtIHBhdGg6ICIgKyBwcm9ncmFtX3BhdGgpCiAgICBwcmludCgiWypdIE91dHB1dCBmaWxlOiAgIiArIG91dF9wYXRoKQoKICAgIHB5Z2hpZHJhLnN0YXJ0KCkKCiAgICBmcm9tIGdoaWRyYS5hcHAuZGVjb21waWxlciBpbXBvcnQgRGVjb21wSW50ZXJmYWNlCiAgICBmcm9tIGdoaWRyYS51dGlsLnRhc2sgaW1wb3J0IENvbnNvbGVUYXNrTW9uaXRvcgoKICAgIHdpdGggcHlnaGlkcmEub3Blbl9wcm9qZWN0KHByb2plY3RfZGlyLCBwcm9qZWN0X25hbWUsIGNyZWF0ZT1GYWxzZSkgYXMgcHJvamVjdDoKICAgICAgICB3aXRoIHB5Z2hpZHJhLnByb2dyYW1fY29udGV4dChwcm9qZWN0LCBwcm9ncmFtX3BhdGgpIGFzIHByb2dyYW06CiAgICAgICAgICAgIGxpc3RpbmcgPSBwcm9ncmFtLmdldExpc3RpbmcoKQogICAgICAgICAgICByZWZfbWdyID0gcHJvZ3JhbS5nZXRSZWZlcmVuY2VNYW5hZ2VyKCkKICAgICAgICAgICAgbW9uaXRvciA9IENvbnNvbGVUYXNrTW9uaXRvcigpCgogICAgICAgICAgICBkZWNvbXAgPSBEZWNvbXBJbnRlcmZhY2UoKQogICAgICAgICAgICBkZWNvbXAub3BlblByb2dyYW0ocHJvZ3JhbSkKCiAgICAgICAgICAgIHNlZW4gPSBzZXQoKQogICAgICAgICAgICBmdW5jdGlvbnNfdG9fZGVjb21waWxlID0gW10KCiAgICAgICAgICAgIGRlZiBhZGRfZm4oZm4pOgogICAgICAgICAgICAgICAga2V5ID0gc3RyKGZuLmdldEVudHJ5UG9pbnQoKSkKICAgICAgICAgICAgICAgIGlmIGtleSBub3QgaW4gc2VlbjoKICAgICAgICAgICAgICAgICAgICBzZWVuLmFkZChrZXkpCiAgICAgICAgICAgICAgICAgICAgZnVuY3Rpb25zX3RvX2RlY29tcGlsZS5hcHBlbmQoZm4pCgogICAgICAgICAgICBwcmludCgiWypdIFNjYW5uaW5nIGRlZmluZWQgZGF0YSBmb3IgdGFyZ2V0IHN0cmluZ3MgLi4uIikKICAgICAgICAgICAgYWxsX2RlZmluZWRfZGF0YSA9IGxpc3QobGlzdGluZy5nZXREZWZpbmVkRGF0YShUcnVlKSkKICAgICAgICAgICAgcHJpbnQoIlsqXSBEZWZpbmVkIGRhdGEgaXRlbXM6ICIgKyBzdHIobGVuKGFsbF9kZWZpbmVkX2RhdGEpKSkKCiAgICAgICAgICAgIGZvciB0YXJnZXQgaW4gdGFyZ2V0X3N0cmluZ3M6CiAgICAgICAgICAgICAgICBwcmludCgiWypdIFNlYXJjaGluZyBmb3Igc3RyaW5nOiAiICsgdGFyZ2V0KQogICAgICAgICAgICAgICAgZm91bmRfYW55ID0gRmFsc2UKICAgICAgICAgICAgICAgIGZvciBkYXRhIGluIGFsbF9kZWZpbmVkX2RhdGE6CiAgICAgICAgICAgICAgICAgICAgaWYgZGF0YS5oYXNTdHJpbmdWYWx1ZSgpOgogICAgICAgICAgICAgICAgICAgICAgICB2YWwgPSBkYXRhLmdldFZhbHVlKCkKICAgICAgICAgICAgICAgICAgICAgICAgaWYgdmFsIGlzIG5vdCBOb25lIGFuZCB0YXJnZXQgaW4gc3RyKHZhbCk6CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb3VuZF9hbnkgPSBUcnVlCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBhZGRyID0gZGF0YS5nZXRBZGRyZXNzKCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHByaW50KCIgICAgWytdIEZvdW5kICciICsgdGFyZ2V0ICsgIicgYXQgIiArIHN0cihhZGRyKSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGZvciByZWYgaW4gcmVmX21nci5nZXRSZWZlcmVuY2VzVG8oYWRkcik6CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZm4gPSBsaXN0aW5nLmdldEZ1bmN0aW9uQ29udGFpbmluZyhyZWYuZ2V0RnJvbUFkZHJlc3MoKSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpZiBmbiBpcyBub3QgTm9uZToKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcHJpbnQoIiAgICAgICAgWz5dIFJlZmVyZW5jZWQgYnkgZnVuY3Rpb246ICIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgKyBmbi5nZXROYW1lKCkgKyAiIEAgIiArIHN0cihmbi5nZXRFbnRyeVBvaW50KCkpKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBhZGRfZm4oZm4pCiAgICAgICAgICAgICAgICBpZiBub3QgZm91bmRfYW55OgogICAgICAgICAgICAgICAgICAgIHByaW50KCIgICAgWyFdIFN0cmluZyBub3QgZm91bmQ6ICIgKyB0YXJnZXQpCgogICAgICAgICAgICBpZiBub3QgZnVuY3Rpb25zX3RvX2RlY29tcGlsZToKICAgICAgICAgICAgICAgIHByaW50KCJbIV0gTm8gZnVuY3Rpb25zIHJlZmVyZW5jZWQgdGhlIHRhcmdldCBzdHJpbmdzIGRpcmVjdGx5LiAiCiAgICAgICAgICAgICAgICAgICAgICAiRmFsbGluZyBiYWNrIHRvIGRlY29tcGlsaW5nIEFMTCBkZWZpbmVkIGZ1bmN0aW9ucyBzbyBvdXRwdXQgaXMgbm90IGVtcHR5LiIpCiAgICAgICAgICAgICAgICBmb3IgZm4gaW4gbGlzdGluZy5nZXRGdW5jdGlvbnMoVHJ1ZSk6CiAgICAgICAgICAgICAgICAgICAgYWRkX2ZuKGZuKQoKICAgICAgICAgICAgcHJpbnQoIlsqXSBUb3RhbCBmdW5jdGlvbnMgdG8gZGVjb21waWxlOiAiICsgc3RyKGxlbihmdW5jdGlvbnNfdG9fZGVjb21waWxlKSkpCgogICAgICAgICAgICBvdXRfbGluZXMgPSBbXQogICAgICAgICAgICBvdXRfbGluZXMuYXBwZW5kKCIvLyBBdXRvLWdlbmVyYXRlZCBkZWNvbXBpbGF0aW9uIG91dHB1dCIpCiAgICAgICAgICAgIG91dF9saW5lcy5hcHBlbmQoIi8vIEJhc2UgYWRkcmVzczogIiArIHN0cihwcm9ncmFtLmdldEltYWdlQmFzZSgpKSkKICAgICAgICAgICAgb3V0X2xpbmVzLmFwcGVuZCgiLy8gVGFyZ2V0IHN0cmluZ3M6ICIgKyAiLCAiLmpvaW4odGFyZ2V0X3N0cmluZ3MpKQogICAgICAgICAgICBvdXRfbGluZXMuYXBwZW5kKCIiKQoKICAgICAgICAgICAgZm9yIGZuIGluIGZ1bmN0aW9uc190b19kZWNvbXBpbGU6CiAgICAgICAgICAgICAgICB0cnk6CiAgICAgICAgICAgICAgICAgICAgcmVzdWx0cyA9IGRlY29tcC5kZWNvbXBpbGVGdW5jdGlvbihmbiwgNjAsIG1vbml0b3IpCiAgICAgICAgICAgICAgICAgICAgaWYgcmVzdWx0cyBpcyBub3QgTm9uZSBhbmQgcmVzdWx0cy5kZWNvbXBpbGVDb21wbGV0ZWQoKToKICAgICAgICAgICAgICAgICAgICAgICAgb3V0X2xpbmVzLmFwcGVuZCgiLy8gLS0tLSBGdW5jdGlvbjogIiArIGZuLmdldE5hbWUoKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICArICIgQCAiICsgc3RyKGZuLmdldEVudHJ5UG9pbnQoKSkgKyAiIC0tLS0iKQogICAgICAgICAgICAgICAgICAgICAgICBvdXRfbGluZXMuYXBwZW5kKHN0cihyZXN1bHRzLmdldERlY29tcGlsZWRGdW5jdGlvbigpLmdldEMoKSkpCiAgICAgICAgICAgICAgICAgICAgICAgIG91dF9saW5lcy5hcHBlbmQoIiIpCiAgICAgICAgICAgICAgICAgICAgZWxzZToKICAgICAgICAgICAgICAgICAgICAgICAgb3V0X2xpbmVzLmFwcGVuZCgiLy8gLS0tLSBGdW5jdGlvbjogIiArIGZuLmdldE5hbWUoKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICArICIgQCAiICsgc3RyKGZuLmdldEVudHJ5UG9pbnQoKSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgKyAiIEZBSUxFRCBUTyBERUNPTVBJTEUgLS0tLSIpCiAgICAgICAgICAgICAgICAgICAgICAgIG91dF9saW5lcy5hcHBlbmQoIiIpCiAgICAgICAgICAgICAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgICAgICAgICAgICAgb3V0X2xpbmVzLmFwcGVuZCgiLy8gLS0tLSBGdW5jdGlvbjogIiArIGZuLmdldE5hbWUoKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICsgIiB0aHJldyBleGNlcHRpb246ICIgKyBzdHIoZSkgKyAiIC0tLS0iKQogICAgICAgICAgICAgICAgICAgIG91dF9saW5lcy5hcHBlbmQoIiIpCgogICAgICAgICAgICB3aXRoIG9wZW4ob3V0X3BhdGgsICJ3IiwgZW5jb2Rpbmc9InV0Zi04IikgYXMgZjoKICAgICAgICAgICAgICAgIGYud3JpdGUoIlxuIi5qb2luKG91dF9saW5lcykpCgogICAgICAgICAgICBkZWNvbXAuZGlzcG9zZSgpCgogICAgcHJpbnQoIlsqXSBEZWNvbXBpbGF0aW9uIGNvbXBsZXRlLiBXcm90ZSBvdXRwdXQgdG8gIiArIG91dF9wYXRoKQoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICB0cnk6CiAgICAgICAgbWFpbigpCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHByaW50KCJbIV0gRmF0YWwgZXJyb3IgZHVyaW5nIFB5R2hpZHJhIGRlY29tcGlsYXRpb246IikKICAgICAgICB0cmFjZWJhY2sucHJpbnRfZXhjKCkKICAgICAgICBzeXMuZXhpdCgxKQo="
-
 jobs:
   decompile:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    env:
+      GHIDRA_INSTALL_DIR: ${{ runner.temp }}/ghidra_${{ env.GHIDRA_VERSION }}_PUBLIC
+      GHIDRA_PROJECT_DIR: ${{ runner.temp }}/ghidra_proj
+      GHIDRA_PROGRAM_PATH: /${{ env.BINARY_NAME }}
+      DECOMPILE_OUTPUT: ${{ github.workspace }}/decompiled_targets.c
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify target binary exists
-        run: |
-          if [ ! -f "${BINARY_NAME}" ]; then
-            echo "ERROR: ${BINARY_NAME} not found in repo root"
-            ls -la
-            exit 1
-          fi
-          echo "Found binary:"
-          ls -la "${BINARY_NAME}"
-          sha256sum "${BINARY_NAME}"
-
-      - name: Set up JDK 17
+      - name: Set up Java 21 (required for Ghidra 11.2+)
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: "21"
 
-      - name: Set up Python 3.11
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
-      - name: Cache Ghidra install
-        id: ghidra-cache
-        uses: actions/cache@v4
-        with:
-          path: /opt/ghidra
-          key: ghidra-${{ env.GHIDRA_VERSION }}-${{ runner.os }}
-
-      - name: Download and install Ghidra
-        if: steps.ghidra-cache.outputs.cache-hit != 'true'
+      - name: Download and extract Ghidra
         run: |
-          set -euo pipefail
-          GHIDRA_ZIP="ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip"
-          GHIDRA_URL="https://github.com/NationalSecurityAgency/ghidra/releases/download/${GHIDRA_BUILD}/${GHIDRA_ZIP}"
-          echo "Downloading: ${GHIDRA_URL}"
-          curl -L -o "/tmp/${GHIDRA_ZIP}" "${GHIDRA_URL}"
-          mkdir -p /opt/ghidra_tmp
-          unzip -q "/tmp/${GHIDRA_ZIP}" -d /opt/ghidra_tmp
-          INNER_DIR=$(find /opt/ghidra_tmp -maxdepth 1 -mindepth 1 -type d | head -n 1)
-          mv "${INNER_DIR}" /opt/ghidra
-          chmod +x /opt/ghidra/support/analyzeHeadless
-          rm -f "/tmp/${GHIDRA_ZIP}"
-          rm -rf /opt/ghidra_tmp
+          wget -q "https://github.com{GHIDRA_BUILD}/ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip" -O /tmp/ghidra.zip
+          unzip -q /tmp/ghidra.zip -d "${{ runner.temp }}"
 
-      - name: Show Java and Ghidra version info
+      - name: Install PyGhidra
         run: |
-          echo "JAVA_HOME=${JAVA_HOME:-<unset>}"
-          java -version
-          ls -la /opt/ghidra
-          /opt/ghidra/support/analyzeHeadless 2>&1 | head -n 20 || true
+          python -m pip install --upgrade pip
+          pip install pyghidra
 
-      - name: Prepare workspace
+      - name: Import and analyze binary (Headless)
         run: |
-          set -euo pipefail
-          mkdir -p "${GITHUB_WORKSPACE}/ghidra_project"
-          mkdir -p "${GITHUB_WORKSPACE}/decompile_output"
-
-      - name: Install PyGhidra (from Ghidra's bundled wheel) + JPype1
-        run: |
-          set -euo pipefail
-          python3 -m pip install --upgrade pip
-          # JPype1 from PyPI first (native wheel for this runner's platform).
-          python3 -m pip install "jpype1"
-          # PyGhidra installed from the wheel bundled INSIDE this exact
-          # Ghidra release, so its Java API matches Ghidra 11.2.1 precisely
-          # (installing plain "pip install pyghidra" could pull a newer
-          # PyGhidra major version meant for a newer Ghidra release).
-          PYGHIDRA_DIST="/opt/ghidra/Ghidra/Features/PyGhidra/pypkg/dist"
-          ls -la "${PYGHIDRA_DIST}"
-          python3 -m pip install --no-index --no-deps -f "${PYGHIDRA_DIST}" pyghidra
-          python3 -c "import pyghidra; print('pyghidra module path:', pyghidra.__file__)"
-          python3 -m pip show pyghidra jpype1
-
-      - name: Write PyGhidra decompile script (decompile_targets.py)
-        run: |
-          set -euo pipefail
-          echo "${DECOMPILE_SCRIPT_B64}" | base64 --decode > "${GITHUB_WORKSPACE}/decompile_targets.py"
-          echo "Wrote decompile_targets.py:"
-          wc -l "${GITHUB_WORKSPACE}/decompile_targets.py"
-          python3 -m py_compile "${GITHUB_WORKSPACE}/decompile_targets.py"
-          echo "Syntax OK"
-
-      - name: "Phase 1: analyzeHeadless import + auto-analysis (no postScript)"
-        id: run_import
-        run: |
-          set +e
-          LOG_FILE="${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless_import.log"
-
-          /opt/ghidra/support/analyzeHeadless \
-            "${GITHUB_WORKSPACE}/ghidra_project" "${GHIDRA_PROJECT_NAME}" \
-            -import "${GITHUB_WORKSPACE}/${BINARY_NAME}" \
-            -loader BinaryLoader \
-            -loader-baseAddr "${BASE_ADDR}" \
+          mkdir -p "${GHIDRA_PROJECT_DIR}"
+          "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless" \
+            "${GHIDRA_PROJECT_DIR}" \
+            "${GHIDRA_PROJECT_NAME}" \
+            -import "${{ github.workspace }}/${BINARY_NAME}" \
             -processor "${LANG_ID}" \
-            -log "${LOG_FILE}" \
-            > "${GITHUB_WORKSPACE}/decompile_output/import_stdout.log" \
-            2> "${GITHUB_WORKSPACE}/decompile_output/import_stderr.log"
+            -loader BinaryLoader \
+            -loader-baseAddr "${BASE_ADDR}"
 
-          IMPORT_EXIT_CODE=$?
-          echo "analyzeHeadless import exit code: ${IMPORT_EXIT_CODE}"
-          echo "import_exit_code=${IMPORT_EXIT_CODE}" >> "${GITHUB_OUTPUT}"
-          exit 0
-
-      - name: Verify Ghidra project was created
+      - name: Decode and run PyGhidra decompilation script
         run: |
-          set +e
-          GPR_FILE="${GITHUB_WORKSPACE}/ghidra_project/${GHIDRA_PROJECT_NAME}.gpr"
+          echo "${DECOMPILE_SCRIPT_B64}" | base64 -d > "${{ runner.temp }}/decompile_targets.py"
+          python "${{ runner.temp }}/decompile_targets.py"
 
-          if [ -f "${GPR_FILE}" ]; then
-            echo "SUCCESS: project file exists: ${GPR_FILE}"
-            ls -la "${GITHUB_WORKSPACE}/ghidra_project"
-            exit 0
-          fi
-
-          echo "ERROR: ${GPR_FILE} was not created. Import/analysis failed."
-          echo "===== import exit code ====="
-          echo "${{ steps.run_import.outputs.import_exit_code }}"
-          echo "===== import STDOUT ====="
-          cat "${GITHUB_WORKSPACE}/decompile_output/import_stdout.log" 2>/dev/null || echo "(not found)"
-          echo "===== import STDERR ====="
-          cat "${GITHUB_WORKSPACE}/decompile_output/import_stderr.log" 2>/dev/null || echo "(not found)"
-          echo "===== import -log file ====="
-          cat "${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless_import.log" 2>/dev/null || echo "(not found)"
-          exit 1
-
-      - name: "Phase 2: PyGhidra decompilation of target functions"
-        id: run_decompile
-        env:
-          GHIDRA_INSTALL_DIR: /opt/ghidra
-          GHIDRA_PROJECT_DIR: ${{ github.workspace }}/ghidra_project
-          # Must match BINARY_NAME above; hardcoded (rather than referencing
-          # env.BINARY_NAME here) since step-level env blocks shouldn't rely
-          # on cross-referencing other env scopes during evaluation.
-          GHIDRA_PROGRAM_PATH: "/projector_bmy.bin"
-          DECOMPILE_OUTPUT: ${{ github.workspace }}/decompile_output/decompiled.c
-        run: |
-          set +e
-          python3 "${GITHUB_WORKSPACE}/decompile_targets.py" \
-            > "${GITHUB_WORKSPACE}/decompile_output/decompile_stdout.log" \
-            2> "${GITHUB_WORKSPACE}/decompile_output/decompile_stderr.log"
-
-          DECOMPILE_EXIT_CODE=$?
-          echo "PyGhidra decompile exit code: ${DECOMPILE_EXIT_CODE}"
-          echo "decompile_exit_code=${DECOMPILE_EXIT_CODE}" >> "${GITHUB_OUTPUT}"
-          exit 0
-
-      - name: Verify decompiled output exists and is non-empty
-        run: |
-          set +e
-          OUT_FILE="${GITHUB_WORKSPACE}/decompile_output/decompiled.c"
-
-          if [ -s "${OUT_FILE}" ]; then
-            echo "SUCCESS: ${OUT_FILE} exists and is non-empty."
-            echo "Size: $(stat -c%s "${OUT_FILE}") bytes"
-            echo "Line count: $(wc -l < "${OUT_FILE}")"
-            exit 0
-          fi
-
-          echo "ERROR: ${OUT_FILE} is missing or empty."
-          echo "===== PyGhidra decompile exit code ====="
-          echo "${{ steps.run_decompile.outputs.decompile_exit_code }}"
-
-          echo "===== PyGhidra STDOUT ====="
-          cat "${GITHUB_WORKSPACE}/decompile_output/decompile_stdout.log" 2>/dev/null || echo "(not found)"
-
-          echo "===== PyGhidra STDERR ====="
-          cat "${GITHUB_WORKSPACE}/decompile_output/decompile_stderr.log" 2>/dev/null || echo "(not found)"
-
-          exit 1
-
-      - name: Upload decompiled output artifact
-        if: success()
+      - name: Upload decompiled output
         uses: actions/upload-artifact@v4
         with:
-          name: decompiled-firmware-c
-          path: |
-            decompile_output/decompiled.c
-            decompile_output/analyzeHeadless_import.log
-            decompile_output/import_stdout.log
-            decompile_output/import_stderr.log
-            decompile_output/decompile_stdout.log
-            decompile_output/decompile_stderr.log
-          if-no-files-found: error
-          retention-days: 14
+          name: decompiled-functions
+          path: ${{ env.DECOMPILE_OUTPUT }}
