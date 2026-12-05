@@ -15,43 +15,60 @@ jobs:
           unzip -q ghidra.zip
           mv ghidra_*_PUBLIC ghidra
 
-      - name: Run Ghidra Decompiler
+      - name: Run Ghidra Java Decompiler Script
         env:
           MAXMEM: 4G
         run: |
           mkdir -p /tmp/ghidra_proj out
 
-          cat << 'EOF' > ExportC.py
-          from ghidra.app.decompiler import DecompInterface
-          from ghidra.util.task import ConsoleTaskMonitor
+          cat << 'EOF' > ExportC.java
+          import java.io.FileWriter;
+          import java.io.PrintWriter;
+          import java.util.*;
+          import ghidra.app.script.GhidraScript;
+          import ghidra.app.decompiler.*;
+          import ghidra.program.model.address.Address;
+          import ghidra.program.model.listing.*;
+          import ghidra.program.model.symbol.*;
 
-          out_path = getScriptArgs()[0]
-          monitor = ConsoleTaskMonitor()
-          fm = currentProgram.getFunctionManager()
-          ref_mgr = currentProgram.getReferenceManager()
-          decomp = DecompInterface()
-          decomp.openProgram(currentProgram)
+          public class ExportC extends GhidraScript {
+              @Override
+              public void run() throws Exception {
+                  String outPath = getScriptArgs()[0];
+                  FunctionManager fm = currentProgram.getFunctionManager();
+                  ReferenceManager rm = currentProgram.getReferenceManager();
+                  DecompInterface decomp = new DecompInterface();
+                  decomp.openProgram(currentProgram);
 
-          keys = ["jb_main_page", "jb_event_handle", "ui_mainpage", "setup_screen_init", "hc_lvgl_init"]
-          funcs = set()
-          for k in keys:
-              addr = find(currentProgram.getMinAddress(), k)
-              while addr is not None:
-                  for ref in ref_mgr.getReferencesTo(addr):
-                      fn = fm.getFunctionContaining(ref.getFromAddress())
-                      if fn:
-                          funcs.add(fn)
-                  addr = find(addr.add(1), k)
+                  String[] keys = {"jb_main_page", "jb_event_handle", "ui_mainpage", "setup_screen_init", "hc_lvgl_init"};
+                  Set<Function> funcs = new LinkedHashSet<>();
 
-          with open(out_path, "w") as f:
-              f.write("/* Matched: %d | Total funcs: %d */\n\n" % (len(funcs), fm.getFunctionCount()))
-              for fn in sorted(funcs, key=lambda x: x.getEntryPoint().getOffset()):
-                  res = decomp.decompileFunction(fn, 60, monitor)
-                  if res and res.decompileCompleted():
-                      f.write("// %s @ 0x%s\n" % (fn.getName(), fn.getEntryPoint()))
-                      f.write(res.getDecompiledFunction().getC() + "\n\n")
+                  for (String k : keys) {
+                      Address addr = find(currentProgram.getMinAddress(), k);
+                      while (addr != null) {
+                          for (Reference ref : rm.getReferencesTo(addr)) {
+                              Function fn = fm.getFunctionContaining(ref.getFromAddress());
+                              if (fn != null) funcs.add(fn);
+                          }
+                          addr = find(addr.add(1), k);
+                      }
+                  }
+
+                  try (PrintWriter pw = new PrintWriter(new FileWriter(outPath))) {
+                      pw.println("/* Matched UI functions: " + funcs.size() + " | Total functions: " + fm.getFunctionCount() + " */");
+                      for (Function fn : funcs) {
+                          DecompileResults res = decomp.decompileFunction(fn, 60, monitor);
+                          if (res != null && res.decompileCompleted()) {
+                              pw.println("// Function: " + fn.getName() + " @ 0x" + fn.getEntryPoint());
+                              pw.println(res.getDecompiledFunction().getC());
+                              pw.println();
+                          }
+                      }
+                  }
+              }
+          }
           EOF
-          sed -i 's/^          //' ExportC.py
+          sed -i 's/^          //' ExportC.java
 
           ./ghidra/support/analyzeHeadless /tmp/ghidra_proj D3101Proj \
             -import projector_bmy.bin \
@@ -59,7 +76,7 @@ jobs:
             -loader BinaryLoader \
             -loader-baseAddr 0x80001000 \
             -scriptPath . \
-            -postScript ExportC.py "$GITHUB_WORKSPACE/out/ui_logic.c"
+            -postScript ExportC.java "$GITHUB_WORKSPACE/out/ui_logic.c"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
