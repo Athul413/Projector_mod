@@ -14,6 +14,11 @@ env:
   BINARY_NAME: "projector_bmy.bin"
   BASE_ADDR: "0x80001000"
   LANG_ID: "MIPS:LE:32:default"
+  # Base64-encoded DecompileTargets.java. Embedding it as a single-line
+  # base64 blob (instead of a raw multi-line heredoc) avoids YAML literal
+  # block-scalar indentation rules clashing with bash heredoc terminator
+  # rules — that mismatch is what caused the original "error in line 82".
+  DECOMPILE_SCRIPT_B64: "aW1wb3J0IGdoaWRyYS5hcHAuc2NyaXB0LkdoaWRyYVNjcmlwdDsKaW1wb3J0IGdoaWRyYS5hcHAuZGVjb21waWxlci5EZWNvbXBJbnRlcmZhY2U7CmltcG9ydCBnaGlkcmEuYXBwLmRlY29tcGlsZXIuRGVjb21waWxlUmVzdWx0czsKaW1wb3J0IGdoaWRyYS5wcm9ncmFtLm1vZGVsLmFkZHJlc3MuQWRkcmVzczsKaW1wb3J0IGdoaWRyYS5wcm9ncmFtLm1vZGVsLmxpc3RpbmcuKjsKaW1wb3J0IGdoaWRyYS5wcm9ncmFtLm1vZGVsLm1lbS5NZW1vcnk7CmltcG9ydCBnaGlkcmEucHJvZ3JhbS5tb2RlbC5zeW1ib2wuUmVmZXJlbmNlOwppbXBvcnQgZ2hpZHJhLnByb2dyYW0ubW9kZWwuc3ltYm9sLlJlZmVyZW5jZUl0ZXJhdG9yOwoKaW1wb3J0IGphdmEuaW8uQnVmZmVyZWRXcml0ZXI7CmltcG9ydCBqYXZhLmlvLkZpbGVPdXRwdXRTdHJlYW07CmltcG9ydCBqYXZhLmlvLk91dHB1dFN0cmVhbVdyaXRlcjsKaW1wb3J0IGphdmEubmlvLmNoYXJzZXQuU3RhbmRhcmRDaGFyc2V0czsKaW1wb3J0IGphdmEudXRpbC5BcnJheUxpc3Q7CmltcG9ydCBqYXZhLnV0aWwuTGlua2VkSGFzaFNldDsKaW1wb3J0IGphdmEudXRpbC5MaXN0OwppbXBvcnQgamF2YS51dGlsLlNldDsKCnB1YmxpYyBjbGFzcyBEZWNvbXBpbGVUYXJnZXRzIGV4dGVuZHMgR2hpZHJhU2NyaXB0IHsKCiAgICBwcml2YXRlIHN0YXRpYyBmaW5hbCBTdHJpbmdbXSBUQVJHRVRfU1RSSU5HUyA9IHsKICAgICAgICAiamJfbWFpbl9wYWdlIiwKICAgICAgICAiamJfZXZlbnRfaGFuZGxlIiwKICAgICAgICAidWlfbWFpbnBhZ2UiLAogICAgICAgICJzZXR1cF9zY3JlZW5faW5pdCIsCiAgICAgICAgImhjX2x2Z2xfaW5pdCIKICAgIH07CgogICAgQE92ZXJyaWRlCiAgICBwcm90ZWN0ZWQgdm9pZCBydW4oKSB0aHJvd3MgRXhjZXB0aW9uIHsKICAgICAgICBTdHJpbmcgb3V0UGF0aCA9IFN5c3RlbS5nZXRlbnYoIkRFQ09NUElMRV9PVVRQVVQiKTsKICAgICAgICBpZiAob3V0UGF0aCA9PSBudWxsIHx8IG91dFBhdGguaXNFbXB0eSgpKSB7CiAgICAgICAgICAgIG91dFBhdGggPSAiL3RtcC9kZWNvbXBpbGVkX291dHB1dC5jIjsKICAgICAgICB9CgogICAgICAgIHByaW50bG4oIlsqXSBTdGFydGluZyB0YXJnZXQtZHJpdmVuIGRlY29tcGlsYXRpb24iKTsKICAgICAgICBwcmludGxuKCJbKl0gT3V0cHV0IGZpbGU6ICIgKyBvdXRQYXRoKTsKCiAgICAgICAgRGVjb21wSW50ZXJmYWNlIGRlY29tcCA9IG5ldyBEZWNvbXBJbnRlcmZhY2UoKTsKICAgICAgICBkZWNvbXAub3BlblByb2dyYW0oY3VycmVudFByb2dyYW0pOwoKICAgICAgICBTdHJpbmdCdWlsZGVyIHNiID0gbmV3IFN0cmluZ0J1aWxkZXIoKTsKICAgICAgICBzYi5hcHBlbmQoIi8vIEF1dG8tZ2VuZXJhdGVkIGRlY29tcGlsYXRpb24gb3V0cHV0XG4iKTsKICAgICAgICBzYi5hcHBlbmQoIi8vIEJhc2UgYWRkcmVzczogIikuYXBwZW5kKGN1cnJlbnRQcm9ncmFtLmdldEltYWdlQmFzZSgpKS5hcHBlbmQoIlxuIik7CiAgICAgICAgc2IuYXBwZW5kKCIvLyBUYXJnZXQgc3RyaW5nczogIikuYXBwZW5kKFN0cmluZy5qb2luKCIsICIsIFRBUkdFVF9TVFJJTkdTKSkuYXBwZW5kKCJcblxuIik7CgogICAgICAgIExpc3RpbmcgbGlzdGluZyA9IGN1cnJlbnRQcm9ncmFtLmdldExpc3RpbmcoKTsKICAgICAgICBTZXQ8RnVuY3Rpb24+IGZ1bmN0aW9uc1RvRGVjb21waWxlID0gbmV3IExpbmtlZEhhc2hTZXQ8PigpOwoKICAgICAgICBmb3IgKFN0cmluZyB0YXJnZXQgOiBUQVJHRVRfU1RSSU5HUykgewogICAgICAgICAgICBwcmludGxuKCJbKl0gU2VhcmNoaW5nIGZvciBzdHJpbmc6ICIgKyB0YXJnZXQpOwogICAgICAgICAgICBMaXN0PEFkZHJlc3M+IHN0cmluZ0FkZHJzID0gZmluZFN0cmluZ0FkZHJlc3Nlcyh0YXJnZXQpOwogICAgICAgICAgICBpZiAoc3RyaW5nQWRkcnMuaXNFbXB0eSgpKSB7CiAgICAgICAgICAgICAgICBwcmludGxuKCIgICAgWyFdIFN0cmluZyBub3QgZm91bmQ6ICIgKyB0YXJnZXQpOwogICAgICAgICAgICAgICAgY29udGludWU7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgZm9yIChBZGRyZXNzIHN0ckFkZHIgOiBzdHJpbmdBZGRycykgewogICAgICAgICAgICAgICAgcHJpbnRsbigiICAgIFsrXSBGb3VuZCAnIiArIHRhcmdldCArICInIGF0ICIgKyBzdHJBZGRyKTsKICAgICAgICAgICAgICAgIFJlZmVyZW5jZUl0ZXJhdG9yIHJlZkl0ZXIgPSBjdXJyZW50UHJvZ3JhbS5nZXRSZWZlcmVuY2VNYW5hZ2VyKCkuZ2V0UmVmZXJlbmNlc1RvKHN0ckFkZHIpOwogICAgICAgICAgICAgICAgd2hpbGUgKHJlZkl0ZXIuaGFzTmV4dCgpKSB7CiAgICAgICAgICAgICAgICAgICAgUmVmZXJlbmNlIHJlZiA9IHJlZkl0ZXIubmV4dCgpOwogICAgICAgICAgICAgICAgICAgIEFkZHJlc3MgZnJvbUFkZHIgPSByZWYuZ2V0RnJvbUFkZHJlc3MoKTsKICAgICAgICAgICAgICAgICAgICBGdW5jdGlvbiBmbiA9IGxpc3RpbmcuZ2V0RnVuY3Rpb25Db250YWluaW5nKGZyb21BZGRyKTsKICAgICAgICAgICAgICAgICAgICBpZiAoZm4gIT0gbnVsbCkgewogICAgICAgICAgICAgICAgICAgICAgICBwcmludGxuKCIgICAgICAgIFs+XSBSZWZlcmVuY2VkIGJ5IGZ1bmN0aW9uOiAiICsgZm4uZ2V0TmFtZSgpICsgIiBAICIgKyBmbi5nZXRFbnRyeVBvaW50KCkpOwogICAgICAgICAgICAgICAgICAgICAgICBmdW5jdGlvbnNUb0RlY29tcGlsZS5hZGQoZm4pOwogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgIH0KCiAgICAgICAgaWYgKGZ1bmN0aW9uc1RvRGVjb21waWxlLmlzRW1wdHkoKSkgewogICAgICAgICAgICBwcmludGxuKCJbIV0gTm8gZnVuY3Rpb25zIHJlZmVyZW5jZWQgdGhlIHRhcmdldCBzdHJpbmdzIGRpcmVjdGx5LiAiICsKICAgICAgICAgICAgICAgICAgICAiRmFsbGluZyBiYWNrIHRvIGRlY29tcGlsaW5nIEFMTCBkZWZpbmVkIGZ1bmN0aW9ucyBzbyBvdXRwdXQgaXMgbm90IGVtcHR5LiIpOwogICAgICAgICAgICBGdW5jdGlvbkl0ZXJhdG9yIGFsbEZ1bmNzID0gbGlzdGluZy5nZXRGdW5jdGlvbnModHJ1ZSk7CiAgICAgICAgICAgIHdoaWxlIChhbGxGdW5jcy5oYXNOZXh0KCkpIHsKICAgICAgICAgICAgICAgIGZ1bmN0aW9uc1RvRGVjb21waWxlLmFkZChhbGxGdW5jcy5uZXh0KCkpOwogICAgICAgICAgICB9CiAgICAgICAgfQoKICAgICAgICBwcmludGxuKCJbKl0gVG90YWwgZnVuY3Rpb25zIHRvIGRlY29tcGlsZTogIiArIGZ1bmN0aW9uc1RvRGVjb21waWxlLnNpemUoKSk7CgogICAgICAgIGZvciAoRnVuY3Rpb24gZm4gOiBmdW5jdGlvbnNUb0RlY29tcGlsZSkgewogICAgICAgICAgICBpZiAobW9uaXRvci5pc0NhbmNlbGxlZCgpKSB7CiAgICAgICAgICAgICAgICBicmVhazsKICAgICAgICAgICAgfQogICAgICAgICAgICB0cnkgewogICAgICAgICAgICAgICAgRGVjb21waWxlUmVzdWx0cyByZXN1bHRzID0gZGVjb21wLmRlY29tcGlsZUZ1bmN0aW9uKGZuLCA2MCwgbW9uaXRvcik7CiAgICAgICAgICAgICAgICBpZiAocmVzdWx0cyAhPSBudWxsICYmIHJlc3VsdHMuZGVjb21waWxlQ29tcGxldGVkKCkpIHsKICAgICAgICAgICAgICAgICAgICBzYi5hcHBlbmQoIi8vIC0tLS0gRnVuY3Rpb246ICIpLmFwcGVuZChmbi5nZXROYW1lKCkpCiAgICAgICAgICAgICAgICAgICAgICAuYXBwZW5kKCIgQCAiKS5hcHBlbmQoZm4uZ2V0RW50cnlQb2ludCgpKS5hcHBlbmQoIiAtLS0tXG4iKTsKICAgICAgICAgICAgICAgICAgICBzYi5hcHBlbmQocmVzdWx0cy5nZXREZWNvbXBpbGVkRnVuY3Rpb24oKS5nZXRDKCkpOwogICAgICAgICAgICAgICAgICAgIHNiLmFwcGVuZCgiXG5cbiIpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgZWxzZSB7CiAgICAgICAgICAgICAgICAgICAgc2IuYXBwZW5kKCIvLyAtLS0tIEZ1bmN0aW9uOiAiKS5hcHBlbmQoZm4uZ2V0TmFtZSgpKQogICAgICAgICAgICAgICAgICAgICAgLmFwcGVuZCgiIEAgIikuYXBwZW5kKGZuLmdldEVudHJ5UG9pbnQoKSkKICAgICAgICAgICAgICAgICAgICAgIC5hcHBlbmQoIiBGQUlMRUQgVE8gREVDT01QSUxFIC0tLS1cblxuIik7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgY2F0Y2ggKEV4Y2VwdGlvbiBlKSB7CiAgICAgICAgICAgICAgICBzYi5hcHBlbmQoIi8vIC0tLS0gRnVuY3Rpb246ICIpLmFwcGVuZChmbi5nZXROYW1lKCkpCiAgICAgICAgICAgICAgICAgIC5hcHBlbmQoIiB0aHJldyBleGNlcHRpb246ICIpLmFwcGVuZChlLmdldE1lc3NhZ2UoKSkuYXBwZW5kKCIgLS0tLVxuXG4iKTsKICAgICAgICAgICAgfQogICAgICAgIH0KCiAgICAgICAgdHJ5IChCdWZmZXJlZFdyaXRlciB3cml0ZXIgPSBuZXcgQnVmZmVyZWRXcml0ZXIoCiAgICAgICAgICAgICAgICBuZXcgT3V0cHV0U3RyZWFtV3JpdGVyKG5ldyBGaWxlT3V0cHV0U3RyZWFtKG91dFBhdGgpLCBTdGFuZGFyZENoYXJzZXRzLlVURl84KSkpIHsKICAgICAgICAgICAgd3JpdGVyLndyaXRlKHNiLnRvU3RyaW5nKCkpOwogICAgICAgIH0KCiAgICAgICAgcHJpbnRsbigiWypdIERlY29tcGlsYXRpb24gY29tcGxldGUuIFdyb3RlIG91dHB1dCB0byAiICsgb3V0UGF0aCk7CiAgICAgICAgZGVjb21wLmRpc3Bvc2UoKTsKICAgIH0KCiAgICBwcml2YXRlIExpc3Q8QWRkcmVzcz4gZmluZFN0cmluZ0FkZHJlc3NlcyhTdHJpbmcgdGFyZ2V0KSB0aHJvd3MgRXhjZXB0aW9uIHsKICAgICAgICBMaXN0PEFkZHJlc3M+IHJlc3VsdHMgPSBuZXcgQXJyYXlMaXN0PD4oKTsKCiAgICAgICAgRGF0YUl0ZXJhdG9yIGRhdGFJdGVyID0gY3VycmVudFByb2dyYW0uZ2V0TGlzdGluZygpLmdldERlZmluZWREYXRhKHRydWUpOwogICAgICAgIHdoaWxlIChkYXRhSXRlci5oYXNOZXh0KCkpIHsKICAgICAgICAgICAgRGF0YSBkYXRhID0gZGF0YUl0ZXIubmV4dCgpOwogICAgICAgICAgICBpZiAoZGF0YS5oYXNTdHJpbmdWYWx1ZSgpKSB7CiAgICAgICAgICAgICAgICBPYmplY3QgdmFsID0gZGF0YS5nZXRWYWx1ZSgpOwogICAgICAgICAgICAgICAgaWYgKHZhbCAhPSBudWxsICYmIHZhbC50b1N0cmluZygpLmNvbnRhaW5zKHRhcmdldCkpIHsKICAgICAgICAgICAgICAgICAgICByZXN1bHRzLmFkZChkYXRhLmdldEFkZHJlc3MoKSk7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICB9CgogICAgICAgIGlmIChyZXN1bHRzLmlzRW1wdHkoKSkgewogICAgICAgICAgICBNZW1vcnkgbWVtb3J5ID0gY3VycmVudFByb2dyYW0uZ2V0TWVtb3J5KCk7CiAgICAgICAgICAgIGJ5dGVbXSBwYXR0ZXJuID0gdGFyZ2V0LmdldEJ5dGVzKFN0YW5kYXJkQ2hhcnNldHMuVVNfQVNDSUkpOwogICAgICAgICAgICBBZGRyZXNzIHN0YXJ0ID0gY3VycmVudFByb2dyYW0uZ2V0TWluQWRkcmVzcygpOwogICAgICAgICAgICBBZGRyZXNzIG1heEFkZHIgPSBjdXJyZW50UHJvZ3JhbS5nZXRNYXhBZGRyZXNzKCk7CiAgICAgICAgICAgIEFkZHJlc3MgZm91bmQgPSBtZW1vcnkuZmluZEJ5dGVzKHN0YXJ0LCBwYXR0ZXJuLCBudWxsLCB0cnVlLCBtb25pdG9yKTsKICAgICAgICAgICAgd2hpbGUgKGZvdW5kICE9IG51bGwpIHsKICAgICAgICAgICAgICAgIHJlc3VsdHMuYWRkKGZvdW5kKTsKICAgICAgICAgICAgICAgIEFkZHJlc3MgbmV4dCA9IGZvdW5kLmFkZCgxKTsKICAgICAgICAgICAgICAgIGlmIChuZXh0ID09IG51bGwgfHwgbmV4dC5jb21wYXJlVG8obWF4QWRkcikgPj0gMCkgewogICAgICAgICAgICAgICAgICAgIGJyZWFrOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgZm91bmQgPSBtZW1vcnkuZmluZEJ5dGVzKG5leHQsIHBhdHRlcm4sIG51bGwsIHRydWUsIG1vbml0b3IpOwogICAgICAgICAgICB9CiAgICAgICAgfQoKICAgICAgICByZXR1cm4gcmVzdWx0czsKICAgIH0KfQo="
 
 jobs:
   decompile:
@@ -69,7 +74,7 @@ jobs:
           ls -la /opt/ghidra
           /opt/ghidra/support/analyzeHeadless 2>&1 | head -n 20 || true
 
-      - name: Prepare workspace and post-script
+      - name: Prepare workspace
         run: |
           set -euo pipefail
           mkdir -p "${GITHUB_WORKSPACE}/ghidra_project"
@@ -78,158 +83,11 @@ jobs:
 
       - name: Write Java GhidraScript (DecompileTargets.java)
         run: |
-          cat > "${GITHUB_WORKSPACE}/ghidra_scripts/DecompileTargets.java" << 'JAVA_EOF'
-import ghidra.app.script.GhidraScript;
-import ghidra.app.decompiler.DecompInterface;
-import ghidra.app.decompiler.DecompileResults;
-import ghidra.program.model.address.Address;
-import ghidra.program.model.listing.*;
-import ghidra.program.model.mem.Memory;
-import ghidra.program.model.symbol.Reference;
-import ghidra.program.model.symbol.ReferenceIterator;
-
-import java.io.BufferedWriter;
-import java.io.FileOutputStream;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-
-public class DecompileTargets extends GhidraScript {
-
-    private static final String[] TARGET_STRINGS = {
-        "jb_main_page",
-        "jb_event_handle",
-        "ui_mainpage",
-        "setup_screen_init",
-        "hc_lvgl_init"
-    };
-
-    @Override
-    protected void run() throws Exception {
-        String outPath = System.getenv("DECOMPILE_OUTPUT");
-        if (outPath == null || outPath.isEmpty()) {
-            outPath = "/tmp/decompiled_output.c";
-        }
-
-        println("[*] Starting target-driven decompilation");
-        println("[*] Output file: " + outPath);
-
-        DecompInterface decomp = new DecompInterface();
-        decomp.openProgram(currentProgram);
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("// Auto-generated decompilation output\n");
-        sb.append("// Base address: ").append(currentProgram.getImageBase()).append("\n");
-        sb.append("// Target strings: ").append(String.join(", ", TARGET_STRINGS)).append("\n\n");
-
-        Listing listing = currentProgram.getListing();
-        Set<Function> functionsToDecompile = new LinkedHashSet<>();
-
-        for (String target : TARGET_STRINGS) {
-            println("[*] Searching for string: " + target);
-            List<Address> stringAddrs = findStringAddresses(target);
-            if (stringAddrs.isEmpty()) {
-                println("    [!] String not found: " + target);
-                continue;
-            }
-            for (Address strAddr : stringAddrs) {
-                println("    [+] Found '" + target + "' at " + strAddr);
-                ReferenceIterator refIter = currentProgram.getReferenceManager().getReferencesTo(strAddr);
-                while (refIter.hasNext()) {
-                    Reference ref = refIter.next();
-                    Address fromAddr = ref.getFromAddress();
-                    Function fn = listing.getFunctionContaining(fromAddr);
-                    if (fn != null) {
-                        println("        [>] Referenced by function: " + fn.getName() + " @ " + fn.getEntryPoint());
-                        functionsToDecompile.add(fn);
-                    }
-                }
-            }
-        }
-
-        if (functionsToDecompile.isEmpty()) {
-            println("[!] No functions referenced the target strings directly. " +
-                    "Falling back to decompiling ALL defined functions so output is not empty.");
-            FunctionIterator allFuncs = listing.getFunctions(true);
-            while (allFuncs.hasNext()) {
-                functionsToDecompile.add(allFuncs.next());
-            }
-        }
-
-        println("[*] Total functions to decompile: " + functionsToDecompile.size());
-
-        for (Function fn : functionsToDecompile) {
-            if (monitor.isCancelled()) {
-                break;
-            }
-            try {
-                DecompileResults results = decomp.decompileFunction(fn, 60, monitor);
-                if (results != null && results.decompileCompleted()) {
-                    sb.append("// ---- Function: ").append(fn.getName())
-                      .append(" @ ").append(fn.getEntryPoint()).append(" ----\n");
-                    sb.append(results.getDecompiledFunction().getC());
-                    sb.append("\n\n");
-                }
-                else {
-                    sb.append("// ---- Function: ").append(fn.getName())
-                      .append(" @ ").append(fn.getEntryPoint())
-                      .append(" FAILED TO DECOMPILE ----\n\n");
-                }
-            }
-            catch (Exception e) {
-                sb.append("// ---- Function: ").append(fn.getName())
-                  .append(" threw exception: ").append(e.getMessage()).append(" ----\n\n");
-            }
-        }
-
-        try (BufferedWriter writer = new BufferedWriter(
-                new OutputStreamWriter(new FileOutputStream(outPath), StandardCharsets.UTF_8))) {
-            writer.write(sb.toString());
-        }
-
-        println("[*] Decompilation complete. Wrote output to " + outPath);
-        decomp.dispose();
-    }
-
-    private List<Address> findStringAddresses(String target) throws Exception {
-        List<Address> results = new ArrayList<>();
-
-        DataIterator dataIter = currentProgram.getListing().getDefinedData(true);
-        while (dataIter.hasNext()) {
-            Data data = dataIter.next();
-            if (data.hasStringValue()) {
-                Object val = data.getValue();
-                if (val != null && val.toString().contains(target)) {
-                    results.add(data.getAddress());
-                }
-            }
-        }
-
-        if (results.isEmpty()) {
-            Memory memory = currentProgram.getMemory();
-            byte[] pattern = target.getBytes(StandardCharsets.US_ASCII);
-            Address start = currentProgram.getMinAddress();
-            Address maxAddr = currentProgram.getMaxAddress();
-            Address found = memory.findBytes(start, pattern, null, true, monitor);
-            while (found != null) {
-                results.add(found);
-                Address next = found.add(1);
-                if (next == null || next.compareTo(maxAddr) >= 0) {
-                    break;
-                }
-                found = memory.findBytes(next, pattern, null, true, monitor);
-            }
-        }
-
-        return results;
-    }
-}
-JAVA_EOF
+          set -euo pipefail
+          echo "${DECOMPILE_SCRIPT_B64}" | base64 --decode > "${GITHUB_WORKSPACE}/ghidra_scripts/DecompileTargets.java"
           echo "Wrote DecompileTargets.java:"
           wc -l "${GITHUB_WORKSPACE}/ghidra_scripts/DecompileTargets.java"
+          head -n 5 "${GITHUB_WORKSPACE}/ghidra_scripts/DecompileTargets.java"
 
       - name: Run Ghidra analyzeHeadless
         id: run_ghidra
@@ -266,6 +124,48 @@ JAVA_EOF
             echo "SUCCESS: ${OUT_FILE} exists and is non-empty."
             echo "Size: $(stat -c%s "${OUT_FILE}") bytes"
             echo "Line count: $(wc -l < "${OUT_FILE}")"
+            exit 0
+          fi
+
+          echo "ERROR: ${OUT_FILE} is missing or empty."
+          echo "===== analyzeHeadless exit code ====="
+          echo "${{ steps.run_ghidra.outputs.ghidra_exit_code }}"
+
+          echo "===== analyzeHeadless STDOUT ====="
+          if [ -f "${GITHUB_WORKSPACE}/decompile_output/stdout.log" ]; then
+            cat "${GITHUB_WORKSPACE}/decompile_output/stdout.log"
+          else
+            echo "(stdout log not found)"
+          fi
+
+          echo "===== analyzeHeadless STDERR ====="
+          if [ -f "${GITHUB_WORKSPACE}/decompile_output/stderr.log" ]; then
+            cat "${GITHUB_WORKSPACE}/decompile_output/stderr.log"
+          else
+            echo "(stderr log not found)"
+          fi
+
+          echo "===== Ghidra -log file ====="
+          if [ -f "${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless.log" ]; then
+            cat "${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless.log"
+          else
+            echo "(analyzeHeadless.log not found)"
+          fi
+
+          exit 1
+
+      - name: Upload decompiled output artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: decompiled-firmware-c
+          path: |
+            decompile_output/decompiled.c
+            decompile_output/analyzeHeadless.log
+            decompile_output/stdout.log
+            decompile_output/stderr.log
+          if-no-files-found: error
+          retention-days: 14    echo "Line count: $(wc -l < "${OUT_FILE}")"
             exit 0
           fi
 
