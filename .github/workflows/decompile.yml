@@ -165,46 +165,4 @@ jobs:
             decompile_output/stdout.log
             decompile_output/stderr.log
           if-no-files-found: error
-          retention-days: 14    echo "Line count: $(wc -l < "${OUT_FILE}")"
-            exit 0
-          fi
-
-          echo "ERROR: ${OUT_FILE} is missing or empty."
-          echo "===== analyzeHeadless exit code ====="
-          echo "${{ steps.run_ghidra.outputs.ghidra_exit_code }}"
-
-          echo "===== analyzeHeadless STDOUT ====="
-          if [ -f "${GITHUB_WORKSPACE}/decompile_output/stdout.log" ]; then
-            cat "${GITHUB_WORKSPACE}/decompile_output/stdout.log"
-          else
-            echo "(stdout log not found)"
-          fi
-
-          echo "===== analyzeHeadless STDERR ====="
-          if [ -f "${GITHUB_WORKSPACE}/decompile_output/stderr.log" ]; then
-            cat "${GITHUB_WORKSPACE}/decompile_output/stderr.log"
-          else
-            echo "(stderr log not found)"
-          fi
-
-          echo "===== Ghidra -log file ====="
-          if [ -f "${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless.log" ]; then
-            cat "${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless.log"
-          else
-            echo "(analyzeHeadless.log not found)"
-          fi
-
-          exit 1
-
-      - name: Upload decompiled output artifact
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: decompiled-firmware-c
-          path: |
-            decompile_output/decompiled.c
-            decompile_output/analyzeHeadless.log
-            decompile_output/stdout.log
-            decompile_output/stderr.log
-          if-no-files-found: error
           retention-days: 14
