@@ -41,7 +41,9 @@ jobs:
 
       - name: Download and extract Ghidra
         run: |
-          wget -q "https://github.com{GHIDRA_BUILD}/ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip" -O /tmp/ghidra.zip
+          URL="https://github.com{GHIDRA_BUILD}/ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip"
+          echo "Downloading: ${URL}"
+          wget -nv "${URL}" -O /tmp/ghidra.zip
           unzip -q /tmp/ghidra.zip -d "${{ runner.temp }}"
 
       - name: Install PyGhidra
