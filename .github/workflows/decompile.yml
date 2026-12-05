@@ -1,85 +1,310 @@
-name: Decompile D3101 UI Logic
-on: [workflow_dispatch]
+name: Ghidra Headless Decompile (MIPS LE Firmware)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'projector_bmy.bin'
+      - '.github/workflows/decompile.yml'
+
+env:
+  GHIDRA_VERSION: "11.2.1"
+  GHIDRA_DATE: "20241105"
+  GHIDRA_BUILD: "Ghidra_11.2.1_build"
+  BINARY_NAME: "projector_bmy.bin"
+  BASE_ADDR: "0x80001000"
+  LANG_ID: "MIPS:LE:32:default"
 
 jobs:
   decompile:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Download Ghidra
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify target binary exists
         run: |
-          gh release download --repo NationalSecurityAgency/ghidra --pattern "ghidra_*_PUBLIC_*.zip" -O ghidra.zip
-          unzip -q ghidra.zip
-          mv ghidra_*_PUBLIC ghidra
+          if [ ! -f "${BINARY_NAME}" ]; then
+            echo "ERROR: ${BINARY_NAME} not found in repo root"
+            ls -la
+            exit 1
+          fi
+          echo "Found binary:"
+          ls -la "${BINARY_NAME}"
+          sha256sum "${BINARY_NAME}"
 
-      - name: Run Ghidra Java Decompiler Script
-        env:
-          MAXMEM: 4G
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Cache Ghidra install
+        id: ghidra-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/ghidra
+          key: ghidra-${{ env.GHIDRA_VERSION }}-${{ runner.os }}
+
+      - name: Download and install Ghidra
+        if: steps.ghidra-cache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p /tmp/ghidra_proj out
+          set -euo pipefail
+          GHIDRA_ZIP="ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip"
+          GHIDRA_URL="https://github.com/NationalSecurityAgency/ghidra/releases/download/${GHIDRA_BUILD}/${GHIDRA_ZIP}"
+          echo "Downloading: ${GHIDRA_URL}"
+          curl -L -o "/tmp/${GHIDRA_ZIP}" "${GHIDRA_URL}"
+          mkdir -p /opt/ghidra_tmp
+          unzip -q "/tmp/${GHIDRA_ZIP}" -d /opt/ghidra_tmp
+          INNER_DIR=$(find /opt/ghidra_tmp -maxdepth 1 -mindepth 1 -type d | head -n 1)
+          mv "${INNER_DIR}" /opt/ghidra
+          chmod +x /opt/ghidra/support/analyzeHeadless
+          rm -f "/tmp/${GHIDRA_ZIP}"
+          rm -rf /opt/ghidra_tmp
 
-          cat << 'EOF' > ExportC.java
-          import java.io.FileWriter;
-          import java.io.PrintWriter;
-          import java.util.*;
-          import ghidra.app.script.GhidraScript;
-          import ghidra.app.decompiler.*;
-          import ghidra.program.model.address.Address;
-          import ghidra.program.model.listing.*;
-          import ghidra.program.model.symbol.*;
+      - name: Show Ghidra version info
+        run: |
+          ls -la /opt/ghidra
+          /opt/ghidra/support/analyzeHeadless 2>&1 | head -n 20 || true
 
-          public class ExportC extends GhidraScript {
-              @Override
-              public void run() throws Exception {
-                  String outPath = getScriptArgs()[0];
-                  FunctionManager fm = currentProgram.getFunctionManager();
-                  ReferenceManager rm = currentProgram.getReferenceManager();
-                  DecompInterface decomp = new DecompInterface();
-                  decomp.openProgram(currentProgram);
+      - name: Prepare workspace and post-script
+        run: |
+          set -euo pipefail
+          mkdir -p "${GITHUB_WORKSPACE}/ghidra_project"
+          mkdir -p "${GITHUB_WORKSPACE}/ghidra_scripts"
+          mkdir -p "${GITHUB_WORKSPACE}/decompile_output"
 
-                  String[] keys = {"jb_main_page", "jb_event_handle", "ui_mainpage", "setup_screen_init", "hc_lvgl_init"};
-                  Set<Function> funcs = new LinkedHashSet<>();
+      - name: Write Java GhidraScript (DecompileTargets.java)
+        run: |
+          cat > "${GITHUB_WORKSPACE}/ghidra_scripts/DecompileTargets.java" << 'JAVA_EOF'
+import ghidra.app.script.GhidraScript;
+import ghidra.app.decompiler.DecompInterface;
+import ghidra.app.decompiler.DecompileResults;
+import ghidra.program.model.address.Address;
+import ghidra.program.model.listing.*;
+import ghidra.program.model.mem.Memory;
+import ghidra.program.model.symbol.Reference;
+import ghidra.program.model.symbol.ReferenceIterator;
 
-                  for (String k : keys) {
-                      Address addr = find(currentProgram.getMinAddress(), k);
-                      while (addr != null) {
-                          for (Reference ref : rm.getReferencesTo(addr)) {
-                              Function fn = fm.getFunctionContaining(ref.getFromAddress());
-                              if (fn != null) funcs.add(fn);
-                          }
-                          addr = find(addr.add(1), k);
-                      }
-                  }
+import java.io.BufferedWriter;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
-                  try (PrintWriter pw = new PrintWriter(new FileWriter(outPath))) {
-                      pw.println("/* Matched UI functions: " + funcs.size() + " | Total functions: " + fm.getFunctionCount() + " */");
-                      for (Function fn : funcs) {
-                          DecompileResults res = decomp.decompileFunction(fn, 60, monitor);
-                          if (res != null && res.decompileCompleted()) {
-                              pw.println("// Function: " + fn.getName() + " @ 0x" + fn.getEntryPoint());
-                              pw.println(res.getDecompiledFunction().getC());
-                              pw.println();
-                          }
-                      }
-                  }
-              }
-          }
-          EOF
-          sed -i 's/^          //' ExportC.java
+public class DecompileTargets extends GhidraScript {
 
-          ./ghidra/support/analyzeHeadless /tmp/ghidra_proj D3101Proj \
-            -import projector_bmy.bin \
-            -processor MIPS:LE:32:default \
+    private static final String[] TARGET_STRINGS = {
+        "jb_main_page",
+        "jb_event_handle",
+        "ui_mainpage",
+        "setup_screen_init",
+        "hc_lvgl_init"
+    };
+
+    @Override
+    protected void run() throws Exception {
+        String outPath = System.getenv("DECOMPILE_OUTPUT");
+        if (outPath == null || outPath.isEmpty()) {
+            outPath = "/tmp/decompiled_output.c";
+        }
+
+        println("[*] Starting target-driven decompilation");
+        println("[*] Output file: " + outPath);
+
+        DecompInterface decomp = new DecompInterface();
+        decomp.openProgram(currentProgram);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("// Auto-generated decompilation output\n");
+        sb.append("// Base address: ").append(currentProgram.getImageBase()).append("\n");
+        sb.append("// Target strings: ").append(String.join(", ", TARGET_STRINGS)).append("\n\n");
+
+        Listing listing = currentProgram.getListing();
+        Set<Function> functionsToDecompile = new LinkedHashSet<>();
+
+        for (String target : TARGET_STRINGS) {
+            println("[*] Searching for string: " + target);
+            List<Address> stringAddrs = findStringAddresses(target);
+            if (stringAddrs.isEmpty()) {
+                println("    [!] String not found: " + target);
+                continue;
+            }
+            for (Address strAddr : stringAddrs) {
+                println("    [+] Found '" + target + "' at " + strAddr);
+                ReferenceIterator refIter = currentProgram.getReferenceManager().getReferencesTo(strAddr);
+                while (refIter.hasNext()) {
+                    Reference ref = refIter.next();
+                    Address fromAddr = ref.getFromAddress();
+                    Function fn = listing.getFunctionContaining(fromAddr);
+                    if (fn != null) {
+                        println("        [>] Referenced by function: " + fn.getName() + " @ " + fn.getEntryPoint());
+                        functionsToDecompile.add(fn);
+                    }
+                }
+            }
+        }
+
+        if (functionsToDecompile.isEmpty()) {
+            println("[!] No functions referenced the target strings directly. " +
+                    "Falling back to decompiling ALL defined functions so output is not empty.");
+            FunctionIterator allFuncs = listing.getFunctions(true);
+            while (allFuncs.hasNext()) {
+                functionsToDecompile.add(allFuncs.next());
+            }
+        }
+
+        println("[*] Total functions to decompile: " + functionsToDecompile.size());
+
+        for (Function fn : functionsToDecompile) {
+            if (monitor.isCancelled()) {
+                break;
+            }
+            try {
+                DecompileResults results = decomp.decompileFunction(fn, 60, monitor);
+                if (results != null && results.decompileCompleted()) {
+                    sb.append("// ---- Function: ").append(fn.getName())
+                      .append(" @ ").append(fn.getEntryPoint()).append(" ----\n");
+                    sb.append(results.getDecompiledFunction().getC());
+                    sb.append("\n\n");
+                }
+                else {
+                    sb.append("// ---- Function: ").append(fn.getName())
+                      .append(" @ ").append(fn.getEntryPoint())
+                      .append(" FAILED TO DECOMPILE ----\n\n");
+                }
+            }
+            catch (Exception e) {
+                sb.append("// ---- Function: ").append(fn.getName())
+                  .append(" threw exception: ").append(e.getMessage()).append(" ----\n\n");
+            }
+        }
+
+        try (BufferedWriter writer = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(outPath), StandardCharsets.UTF_8))) {
+            writer.write(sb.toString());
+        }
+
+        println("[*] Decompilation complete. Wrote output to " + outPath);
+        decomp.dispose();
+    }
+
+    private List<Address> findStringAddresses(String target) throws Exception {
+        List<Address> results = new ArrayList<>();
+
+        DataIterator dataIter = currentProgram.getListing().getDefinedData(true);
+        while (dataIter.hasNext()) {
+            Data data = dataIter.next();
+            if (data.hasStringValue()) {
+                Object val = data.getValue();
+                if (val != null && val.toString().contains(target)) {
+                    results.add(data.getAddress());
+                }
+            }
+        }
+
+        if (results.isEmpty()) {
+            Memory memory = currentProgram.getMemory();
+            byte[] pattern = target.getBytes(StandardCharsets.US_ASCII);
+            Address start = currentProgram.getMinAddress();
+            Address maxAddr = currentProgram.getMaxAddress();
+            Address found = memory.findBytes(start, pattern, null, true, monitor);
+            while (found != null) {
+                results.add(found);
+                Address next = found.add(1);
+                if (next == null || next.compareTo(maxAddr) >= 0) {
+                    break;
+                }
+                found = memory.findBytes(next, pattern, null, true, monitor);
+            }
+        }
+
+        return results;
+    }
+}
+JAVA_EOF
+          echo "Wrote DecompileTargets.java:"
+          wc -l "${GITHUB_WORKSPACE}/ghidra_scripts/DecompileTargets.java"
+
+      - name: Run Ghidra analyzeHeadless
+        id: run_ghidra
+        env:
+          DECOMPILE_OUTPUT: ${{ github.workspace }}/decompile_output/decompiled.c
+        run: |
+          set +e
+          LOG_FILE="${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless.log"
+
+          /opt/ghidra/support/analyzeHeadless \
+            "${GITHUB_WORKSPACE}/ghidra_project" MipsFirmwareProject \
+            -import "${GITHUB_WORKSPACE}/${BINARY_NAME}" \
             -loader BinaryLoader \
-            -loader-baseAddr 0x80001000 \
-            -scriptPath . \
-            -postScript ExportC.java "$GITHUB_WORKSPACE/out/ui_logic.c"
+            -loader-baseAddr "${BASE_ADDR}" \
+            -processor "${LANG_ID}" \
+            -scriptPath "${GITHUB_WORKSPACE}/ghidra_scripts" \
+            -postScript DecompileTargets.java \
+            -deleteProject \
+            -log "${LOG_FILE}" \
+            > "${GITHUB_WORKSPACE}/decompile_output/stdout.log" \
+            2> "${GITHUB_WORKSPACE}/decompile_output/stderr.log"
 
-      - name: Upload Artifact
+          GHIDRA_EXIT_CODE=$?
+          echo "analyzeHeadless exit code: ${GHIDRA_EXIT_CODE}"
+          echo "ghidra_exit_code=${GHIDRA_EXIT_CODE}" >> "${GITHUB_OUTPUT}"
+          exit 0
+
+      - name: Verify decompiled output exists and is non-empty
+        run: |
+          set +e
+          OUT_FILE="${GITHUB_WORKSPACE}/decompile_output/decompiled.c"
+
+          if [ -s "${OUT_FILE}" ]; then
+            echo "SUCCESS: ${OUT_FILE} exists and is non-empty."
+            echo "Size: $(stat -c%s "${OUT_FILE}") bytes"
+            echo "Line count: $(wc -l < "${OUT_FILE}")"
+            exit 0
+          fi
+
+          echo "ERROR: ${OUT_FILE} is missing or empty."
+          echo "===== analyzeHeadless exit code ====="
+          echo "${{ steps.run_ghidra.outputs.ghidra_exit_code }}"
+
+          echo "===== analyzeHeadless STDOUT ====="
+          if [ -f "${GITHUB_WORKSPACE}/decompile_output/stdout.log" ]; then
+            cat "${GITHUB_WORKSPACE}/decompile_output/stdout.log"
+          else
+            echo "(stdout log not found)"
+          fi
+
+          echo "===== analyzeHeadless STDERR ====="
+          if [ -f "${GITHUB_WORKSPACE}/decompile_output/stderr.log" ]; then
+            cat "${GITHUB_WORKSPACE}/decompile_output/stderr.log"
+          else
+            echo "(stderr log not found)"
+          fi
+
+          echo "===== Ghidra -log file ====="
+          if [ -f "${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless.log" ]; then
+            cat "${GITHUB_WORKSPACE}/decompile_output/analyzeHeadless.log"
+          else
+            echo "(analyzeHeadless.log not found)"
+          fi
+
+          exit 1
+
+      - name: Upload decompiled output artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-logic-c
-          path: out/ui_logic.c
+          name: decompiled-firmware-c
+          path: |
+            decompile_output/decompiled.c
+            decompile_output/analyzeHeadless.log
+            decompile_output/stdout.log
+            decompile_output/stderr.log
+          if-no-files-found: error
+          retention-days: 14
