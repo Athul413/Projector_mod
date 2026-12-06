@@ -93,21 +93,24 @@ jobs:
           mkdir -p "${GITHUB_WORKSPACE}/ghidra_project"
           mkdir -p "${GITHUB_WORKSPACE}/decompile_output"
 
-      - name: Install PyGhidra (from Ghidra's bundled wheel) + JPype1
+      - name: Install PyGhidra (from Ghidra's bundled wheels)
         run: |
           set -euo pipefail
           python3 -m pip install --upgrade pip
-          # JPype1 from PyPI first (native wheel for this runner's platform).
-          python3 -m pip install "jpype1"
-          # PyGhidra installed from the wheel bundled INSIDE this exact
-          # Ghidra release, so its Java API matches this pinned Ghidra
-          # version precisely (installing plain "pip install pyghidra" from
-          # PyPI could pull a mismatched PyGhidra major version).
+          # This Ghidra release bundles pyghidra AND every dependency it
+          # needs (jpype1, typing_extensions, packaging, setuptools, wheel)
+          # as wheels in the same directory, version-matched to this exact
+          # Ghidra release. Installing purely from that directory with
+          # --no-index (no --no-deps) lets pip resolve the full dependency
+          # set from there in one shot, instead of mixing in a separately
+          # PyPI-installed jpype1 that could be a mismatched version, or
+          # using --no-deps and silently missing something like
+          # typing_extensions.
           PYGHIDRA_DIST="/opt/ghidra/Ghidra/Features/PyGhidra/pypkg/dist"
           ls -la "${PYGHIDRA_DIST}"
-          python3 -m pip install --no-index --no-deps -f "${PYGHIDRA_DIST}" pyghidra
+          python3 -m pip install --no-index -f "${PYGHIDRA_DIST}" pyghidra
           python3 -c "import pyghidra; print('pyghidra module path:', pyghidra.__file__)"
-          python3 -m pip show pyghidra jpype1
+          python3 -m pip show pyghidra jpype1 typing_extensions
 
       - name: Write PyGhidra decompile script (decompile_targets.py)
         run: |
